@@ -1,11 +1,16 @@
 import React from 'react';
-import HomePage from './components/HomePage'; // Import the HomePage component
+import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
+import HomePage from './pages/HomePage';
+import CreateTour from './pages/CreateTour';
 
 function App() {
   return (
-    <div className="App">
-      <HomePage />
-    </div>
+    <Router>
+      <Routes>
+        <Route path="/" element={<HomePage />} />
+        <Route path="/create-tournament" element={<CreateTour />} />
+      </Routes>
+    </Router>
   );
 }
 
