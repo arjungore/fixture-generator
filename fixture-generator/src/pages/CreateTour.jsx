@@ -4,6 +4,45 @@ import { useNavigate } from 'react-router-dom';
 import Navbar from '../components/Navbar';
 import Footer from '../components/Footer';
 
+// AnimatedButton component
+function AnimatedButton({ color, children, onClick }) {
+  const [active, setActive] = React.useState(false);
+
+  let activeClass = '';
+  let normalClass = '';
+  if (color === 'green') {
+    activeClass = 'border-2 border-[#7ED321] bg-[#7ED321]/20 text-[#7ED321]';
+    normalClass =
+      'bg-[#7ED321] hover:bg-[#6bc11c] text-black shadow-2xl hover:shadow-[#7ED321]/30';
+  } else if (color === 'blue') {
+    activeClass = 'border-2 border-blue-400 bg-blue-600/20 text-blue-400';
+    normalClass =
+      'bg-gradient-to-r from-blue-500 to-blue-600 hover:from-blue-600 hover:to-blue-700 text-white shadow-2xl hover:shadow-blue-500/30';
+  } else {
+    activeClass = 'border-2 border-gray-400 bg-gray-600/20 text-gray-400';
+    normalClass = 'bg-gray-400 text-white';
+  }
+
+  return (
+    <button
+      className={
+        (active ? activeClass : normalClass) +
+        ' font-bold py-3 px-8 rounded-xl min-w-48 text-base transition-all duration-150'
+      }
+      style={{ outline: active ? 'none' : undefined }}
+      onMouseDown={() => setActive(true)}
+      onMouseUp={() => setActive(false)}
+      onMouseLeave={() => setActive(false)}
+      onMouseEnter={() => setActive(true)}
+      onTouchStart={() => setActive(true)}
+      onTouchEnd={() => setActive(false)}
+      onClick={onClick}
+    >
+      {children}
+    </button>
+  );
+}
+
 // Sports data for dropdown grid
 const sportsOptions = [
   {
@@ -27,8 +66,8 @@ const sportsOptions = [
     img: 'https://images.unsplash.com/photo-1622279457486-62dcc4a431d6?auto=format&fit=crop&w=400&q=80'
   },
   {
-    name: 'Boxing',
-    img: 'https://images.unsplash.com/photo-1549719386-74dfcbf7dbed?auto=format&fit=crop&w=400&q=80'
+    name: '8 Ball Pool',
+    img: 'https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=400&q=80'
   },
   {
     name: 'Volleyball',
@@ -69,10 +108,19 @@ const CreateTour = () => {
     );
   };
 
+  const handleCreateTournament = () => {
+    if (selectedSports.length === 0) {
+      alert('Please select at least one sport');
+      return;
+    }
+    // Navigate to fixture type page with selected sports
+    navigate('/fixture-type', { state: { selectedSports } });
+  };
+
   return (
     <div className="w-full min-h-screen relative text-white">
       {/* Stadium Background */}
-      <div 
+      <div
         className="fixed inset-0 bg-cover bg-center bg-no-repeat"
         style={{
           backgroundImage: `linear-gradient(rgba(0,0,0,0.6), rgba(0,0,0,0.7)), url('https://images.unsplash.com/photo-1459865264687-595d652de67e?w=1920&h=1080&fit=crop')`
@@ -119,7 +167,7 @@ const CreateTour = () => {
                     <ChevronDown size={20} />
                   </button>
                   {dropdownOpen && (
-                    <div className="absolute left-0 right-0 mt-2 bg-black/90 border border-green-500 rounded-xl shadow-2xl z-30 p-4">
+                    <div className="mt-2 bg-black/90 border border-green-500 rounded-xl shadow-2xl z-30 p-4 max-h-64 overflow-y-auto custom-scrollbar">
                       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
                         {sportsOptions.map((sport) => (
                           <div
@@ -155,9 +203,9 @@ const CreateTour = () => {
                 </div>
               </div>
               <div className="flex justify-center mt-8">
-                <button className="bg-green-500 hover:bg-green-600 text-white font-bold py-3 px-16 rounded-xl shadow-xl transition-all duration-300">
-                  NEXT
-                </button>
+                <AnimatedButton color="green" onClick={handleCreateTournament}>
+                  CREATE TOURNAMENT
+                </AnimatedButton>
               </div>
             </div>
           </div>
@@ -170,3 +218,20 @@ const CreateTour = () => {
 };
 
 export default CreateTour;
+
+/* Add this style at the end of the file or in your global CSS */
+<style jsx>{`
+  .custom-scrollbar::-webkit-scrollbar {
+    width: 0;
+    background: transparent;
+    display: none;
+  }
+  .custom-scrollbar::-webkit-scrollbar-thumb {
+    background: transparent;
+    display: none;
+  }
+  .custom-scrollbar {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+`}</style>

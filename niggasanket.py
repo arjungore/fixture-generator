@@ -1,1 +1,0 @@
-print("kaalu niggu")

@@ -5,19 +5,26 @@ import CreateTour from './pages/CreateTour';
 import Profile from './pages/Profile';
 import Navbar from './components/Navbar';
 import { ProfileProvider } from './context/ProfileContext';
-// import Navbar from './components/Navbar';
-
+import ExistingTournaments from './pages/ExistingTournaments';
+import MultiSportsPage from './pages/MultiSportsPage';
+import FixtureType from './pages/FixtureType';
+import UploadPlayers from './pages/UploadPlayers';
+import SeedingPage from './pages/SeedingPage';
 
 function App() {
   return (
     <ProfileProvider>
       <Router>
         <Navbar />
-        {/* <Header /> */}
         <Routes>
           <Route path="/" element={<HomePage />} />
           <Route path="/create-tournament" element={<CreateTour />} />
+          <Route path="/fixture-type" element={<FixtureType />} />
+          <Route path="/upload-players" element={<UploadPlayers />} />
+          <Route path="/seeding" element={<SeedingPage />} />
           <Route path="/profile" element={<Profile />} />
+          <Route path="/existing-tournaments" element={<ExistingTournaments />} />
+          <Route path="/tournaments/:tournamentId" element={<MultiSportsPage />} />
         </Routes>
       </Router>
     </ProfileProvider>

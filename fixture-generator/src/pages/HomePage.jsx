@@ -112,6 +112,45 @@ const HomePage = () => {
     }
   }, []);
 
+  // AnimatedButton component
+  function AnimatedButton({ color, children, onClick }) {
+    const [active, setActive] = React.useState(false);
+
+    let activeClass = "";
+    let normalClass = "";
+    if (color === "green") {
+      // Use #7ED321 for all green button states, with black text
+      activeClass = "border-2 border-[#7ED321] bg-[#7ED321]/20 text-black shadow-green-300/40";
+      normalClass = "bg-[#7ED321] text-black hover:bg-[#6fc41a] active:bg-[#6fc41a] shadow-2xl hover:shadow-green-300/30";
+    } else if (color === "blue") {
+      activeClass = "border-2 border-blue-400 bg-blue-600/20 text-blue-400";
+      normalClass = "bg-gradient-to-r from-blue-500 to-blue-600 hover:from-blue-600 hover:to-blue-700 text-white shadow-2xl hover:shadow-blue-500/30";
+    } else {
+      // fallback
+      activeClass = "border-2 border-gray-400 bg-gray-600/20 text-gray-400";
+      normalClass = "bg-gray-400 text-white";
+    }
+
+    return (
+      <button
+        className={
+          (active ? activeClass : normalClass) +
+          " font-bold py-3 px-8 rounded-xl min-w-48 text-base transition-all duration-150"
+        }
+        style={{ outline: active ? "none" : undefined }}
+        onMouseDown={() => setActive(true)}
+        onMouseUp={() => setActive(false)}
+        onMouseLeave={() => setActive(false)}
+        onMouseEnter={() => setActive(true)}
+        onTouchStart={() => setActive(true)}
+        onTouchEnd={() => setActive(false)}
+        onClick={onClick}
+      >
+        {children}
+      </button>
+    );
+  }
+
   return (
     <div className="w-full min-h-screen relative text-white">
       {/* Stadium Background */}
@@ -196,15 +235,12 @@ const HomePage = () => {
           </div>
           {/* Tournament Buttons */}
           <div className="w-full flex flex-col sm:flex-row gap-16 justify-center items-center px-4 mb-8">
-            <button
-              className="bg-gradient-to-r from-green-500 to-green-600 hover:from-green-600 hover:to-green-700 text-white font-bold py-3 px-8 rounded-xl transform hover:scale-105 transition-all duration-300 shadow-2xl hover:shadow-green-500/30 min-w-48 text-base"
-              onClick={() => navigate('/create-tournament')}
-            >
+            <AnimatedButton color="green" onClick={() => navigate('/create-tournament')}>
               CREATE TOURNAMENT
-            </button>
-            <button className="bg-gradient-to-r from-blue-500 to-blue-600 hover:from-blue-600 hover:to-blue-700 text-white font-bold py-3 px-8 rounded-xl transform hover:scale-105 transition-all duration-300 shadow-2xl hover:shadow-blue-500/30 min-w-48 text-base">
+            </AnimatedButton>
+            <AnimatedButton color="blue" onClick={() => navigate('/existing-tournaments')}>
               EXISTING TOURNAMENT
-            </button>
+            </AnimatedButton>
           </div>
           {/* Spacer to push stats section just a little below the fold */}
           <div className="h-[32px] md:h-[48px] lg:h-[64px]" />

@@ -1,0 +1,379 @@
+import React, { useState } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
+import { ChevronDown, Download, Upload, CheckCircle, ChevronRight } from 'lucide-react';
+import Navbar from '../components/Navbar';
+import Footer from '../components/Footer';
+
+// AnimatedButton component
+function AnimatedButton({ color, children, onClick, disabled }) {
+  const [active, setActive] = React.useState(false);
+
+  let activeClass = '';
+  let normalClass = '';
+  if (color === 'green') {
+    activeClass = 'border-2 border-[#7ED321] bg-[#7ED321]/20 text-[#7ED321]';
+    normalClass = disabled 
+      ? 'bg-gray-600 text-gray-400 cursor-not-allowed'
+      : 'bg-[#7ED321] hover:bg-[#6bc11c] text-black shadow-2xl hover:shadow-[#7ED321]/30';
+  } else if (color === 'blue') {
+    activeClass = 'border-2 border-blue-400 bg-blue-600/20 text-blue-400';
+    normalClass = disabled
+      ? 'bg-gray-600 text-gray-400 cursor-not-allowed'
+      : 'bg-gradient-to-r from-blue-500 to-blue-600 hover:from-blue-600 hover:to-blue-700 text-white shadow-2xl hover:shadow-blue-500/30';
+  } else {
+    activeClass = 'border-2 border-gray-400 bg-gray-600/20 text-gray-400';
+    normalClass = 'bg-gray-400 text-white';
+  }
+
+  return (
+    <button
+      className={
+        (active && !disabled ? activeClass : normalClass) +
+        ' font-bold py-3 px-8 rounded-xl min-w-32 text-base transition-all duration-150'
+      }
+      style={{ outline: active ? 'none' : undefined }}
+      onMouseDown={() => !disabled && setActive(true)}
+      onMouseUp={() => setActive(false)}
+      onMouseLeave={() => setActive(false)}
+      onMouseEnter={() => !disabled && setActive(true)}
+      onTouchStart={() => !disabled && setActive(true)}
+      onTouchEnd={() => setActive(false)}
+      onClick={disabled ? undefined : onClick}
+      disabled={disabled}
+    >
+      {children}
+    </button>
+  );
+}
+
+// ToggleSwitch component for No/Yes
+function ToggleSwitch({ value, onChange, leftLabel = 'No', rightLabel = 'Yes' }) {
+  return (
+    <div className="flex items-center justify-center">
+      <div className="flex shadow-lg backdrop-blur-md" style={{ borderRadius: '0.375rem', overflow: 'hidden', background: 'rgba(20,20,20,0.5)' }}>
+        <button
+          type="button"
+          className={`px-4 py-1.5 font-semibold text-base focus:outline-none transition-all duration-150 border border-[#7ED321] ${
+            !value
+              ? 'bg-[#7ED321] text-black rounded-l-md border-r-0 shadow-md'
+              : 'bg-transparent text-[#BFBFBF] rounded-l-md border-r-0'
+          }`}
+          style={{ minWidth: 60, height: 36 }}
+          onClick={() => onChange(false)}
+        >
+          {leftLabel}
+        </button>
+        <button
+          type="button"
+          className={`px-4 py-1.5 font-semibold text-base focus:outline-none transition-all duration-150 border border-[#7ED321] ${
+            value
+              ? 'bg-[#7ED321] text-black rounded-r-md shadow-md'
+              : 'bg-transparent text-[#BFBFBF] rounded-r-md'
+          }`}
+          style={{ minWidth: 60, height: 36, borderLeft: 'none' }}
+          onClick={() => onChange(true)}
+        >
+          {rightLabel}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+const UploadPlayers = () => {
+  const location = useLocation();
+  const navigate = useNavigate();
+  // We receive fixture data from previous page but don't need to use it directly
+  const { selectedSports = [], playerCount = 8 } = location.state || {};
+  
+  const [currentSportIndex, setCurrentSportIndex] = useState(0);
+  const [manualEntryOpen, setManualEntryOpen] = useState(false);
+  const [uploadedFiles, setUploadedFiles] = useState({});
+  const [useSeeds, setUseSeeds] = useState(false);
+  const [useSpecialSeeding, setUseSpecialSeeding] = useState(false);
+  const [playerNames, setPlayerNames] = useState(Array(playerCount).fill(''));
+
+  // If no sports data passed, redirect back
+  if (selectedSports.length === 0) {
+    return (
+      <div className="w-full min-h-screen relative text-white flex items-center justify-center">
+        <div className="text-center">
+          <h2 className="text-2xl font-bold mb-4">No Tournament Data</h2>
+          <button
+            onClick={() => navigate('/create-tournament')}
+            className="bg-blue-500 hover:bg-blue-600 px-6 py-3 rounded-lg"
+          >
+            Go Back to Tournament Creation
+          </button>
+        </div>
+      </div>
+    );
+  }
+  
+  const currentSport = selectedSports[currentSportIndex];
+  // Fixture data for the current sport is available if needed
+  // const currentFixtureData = fixtureData[currentSport] || {};
+  
+  // Sport logos for the sidebar
+  const sportLogos = {
+    'Cricket': 'https://cdn-icons-png.flaticon.com/128/861/861512.png',
+    'Football': 'https://cdn-icons-png.flaticon.com/128/861/861511.png',
+    'Basketball': 'https://cdn-icons-png.flaticon.com/128/861/861510.png',
+    'Swimming': 'https://cdn-icons-png.flaticon.com/128/861/861513.png',
+    'Tennis': 'https://cdn-icons-png.flaticon.com/128/861/861514.png',
+    '8 Ball Pool': 'https://cdn-icons-png.flaticon.com/128/1041/1041916.png',
+    'Volleyball': 'https://cdn-icons-png.flaticon.com/128/861/861515.png',
+    'Others': 'https://cdn-icons-png.flaticon.com/128/1822/1822921.png',
+  };
+  
+  const handleFileUpload = (e) => {
+    const file = e.target.files[0];
+    if (file) {
+      // In a real app, you'd process the Excel file here
+      setUploadedFiles({
+        ...uploadedFiles,
+        [currentSport]: file.name
+      });
+    }
+  };
+  
+  const handleDownloadSample = () => {
+    // In a real app, this would download a sample Excel file
+    alert('Downloading sample Excel file for ' + currentSport);
+  };
+  
+  const handleViewSample = () => {
+    // In a real app, this would show a preview of the sample Excel file
+    alert('Viewing sample Excel file format for ' + currentSport);
+  };
+  
+  const handleSportClick = (index) => {
+    setCurrentSportIndex(index);
+  };
+  
+  const handleGenerateDraw = () => {
+    // Check if seeding is required
+    if (useSeeds || useSpecialSeeding) {
+      // Get player names from manual entry or uploaded files
+      const playersList = manualEntryOpen ? playerNames.filter(name => name.trim()) : [];
+      
+      // Navigate to seeding page
+      navigate('/seeding', { 
+        state: { 
+          selectedSports,
+          currentSport,
+          playersList,
+          useSeeds,
+          useSpecialSeeding
+        }
+      });
+    } else {
+      // Generate draw directly without seeding
+      alert('Generating tournament draw for all sports');
+      // Navigate to results/brackets page
+      // navigate('/tournament-brackets', { state: { ... } });
+    }
+  };
+  
+  const handlePlayerNameChange = (idx, value) => {
+    setPlayerNames((prev) => {
+      const updated = [...prev];
+      updated[idx] = value;
+      return updated;
+    });
+  };
+  
+  return (
+    <div className="w-full min-h-screen relative text-white">
+      {/* Stadium Background */}
+      <div
+        className="fixed inset-0 bg-cover bg-center bg-no-repeat"
+        style={{
+          backgroundImage: `linear-gradient(rgba(0,0,0,0.6), rgba(0,0,0,0.7)), url('https://images.unsplash.com/photo-1459865264687-595d652de67e?w=1920&h=1080&fit=crop')`
+        }}
+      />
+      
+      <div className="relative z-10 w-full min-h-screen flex flex-col pt-16">
+        {/* Header */}
+        <Navbar />
+
+        <div className="flex flex-1">
+          {/* Sidebar - Sports List */}
+          {selectedSports.length > 1 && (
+            <div className="group w-20 hover:w-64 transition-all duration-300 bg-black/60 backdrop-blur-sm border-r border-gray-700/50 p-4 flex flex-col items-center overflow-hidden">
+              <h3 className="text-lg font-bold mb-4 text-gray-300 tracking-wide w-full text-center group-hover:text-left group-hover:pl-2 transition-all duration-300">
+                <span className="hidden group-hover:inline">SPORTS IN TOURNAMENT</span>
+                <span className="inline group-hover:hidden">🏆</span>
+              </h3>
+              <div className="space-y-2 w-full">
+                {selectedSports.map((sport, index) => (
+                  <button
+                    key={sport}
+                    onClick={() => handleSportClick(index)}
+                    className={`w-full flex items-center gap-3 px-2 py-3 rounded-lg font-semibold transition-all duration-200 overflow-hidden ${
+                      index === currentSportIndex
+                        ? 'bg-blue-600 text-white shadow-lg'
+                        : uploadedFiles[sport]
+                        ? 'bg-green-600/30 text-green-400 border border-green-500/50'
+                        : 'bg-gray-800/60 text-gray-300 hover:bg-gray-700/60'
+                    }`}
+                  >
+                    <img src={sportLogos[sport] || sportLogos['Others']} alt={sport} className="w-8 h-8 object-contain" />
+                    <span className="hidden group-hover:inline transition-all duration-300">{sport.toUpperCase()}</span>
+                    {uploadedFiles[sport] && (
+                      <span className="hidden group-hover:inline text-xs mt-1 opacity-80 ml-2">✓ Uploaded</span>
+                    )}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Main Content */}
+          <main className="flex-1 flex flex-col items-center justify-center p-8">
+            <div className="w-full max-w-6xl">
+              {/* Page Header */}
+              <div className="text-center mb-8">
+                <h1 className="text-3xl lg:text-4xl font-bold uppercase mb-3 text-gray-400">Upload Your Players' Data</h1>
+                <h2 className="text-4xl lg:text-5xl font-bold bg-gradient-to-r from-green-400 to-blue-400 bg-clip-text text-transparent mb-3">
+                  {currentSport.toUpperCase()}
+                </h2>
+                <p className="text-lg lg:text-xl text-gray-300 max-w-3xl mx-auto">
+                  Follow the steps, download the sample file, fill out player details, and upload it here.
+                </p>
+                {selectedSports.length > 1 && (
+                  <p className="text-sm lg:text-base text-gray-400 mt-3">
+                    Sport {currentSportIndex + 1} of {selectedSports.length}
+                  </p>
+                )}
+              </div>
+
+              {/* Main Form Card */}
+              <div className="bg-black/60 backdrop-blur-sm rounded-2xl shadow-2xl border border-gray-700/50 p-8 lg:p-12 mb-8">
+                {/* Excel File Upload Section */}
+                <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 lg:gap-8 mb-8">
+                  {/* Download Sample Button */}
+                  <div className="flex flex-col items-center text-center">
+                    <button 
+                      onClick={handleDownloadSample}
+                      className="flex flex-col items-center justify-center w-full h-36 lg:h-40 bg-gray-800/60 rounded-xl hover:bg-gray-700/70 transition-all border border-gray-600 p-6"
+                    >
+                      <Download size={36} className="text-green-400 mb-4" />
+                      <span className="text-lg">Download<br />Sample Excel File</span>
+                    </button>
+                  </div>
+                  
+                  {/* Format Info */}
+                  <div className="flex flex-col items-center text-center">
+                    <div className="w-full h-36 lg:h-40 bg-gray-800/60 rounded-xl border border-gray-600 p-6 flex flex-col justify-center items-center">
+                      <p className="text-lg mb-4">Please Format Your Excel File According To The Provided Sample.</p>
+                      <button 
+                        onClick={handleViewSample}
+                        className="text-green-400 text-lg hover:underline"
+                      >
+                        View Prepared Sample.xls
+                      </button>
+                    </div>
+                  </div>
+                  
+                  {/* Upload Button */}
+                  <div className="flex flex-col items-center text-center">
+                    <label 
+                      htmlFor="fileUpload"
+                      className={`flex flex-col items-center justify-center w-full h-36 lg:h-40 rounded-xl border transition-all p-6 cursor-pointer
+                        ${uploadedFiles[currentSport] 
+                          ? 'bg-green-900/30 border-green-500 text-green-400' 
+                          : 'bg-gray-800/60 border-gray-600 hover:bg-gray-700/70'}`}
+                    >
+                      {uploadedFiles[currentSport] ? (
+                        <>
+                          <CheckCircle size={36} className="text-green-400 mb-4" />
+                          <span className="text-lg">File Uploaded:<br/>{uploadedFiles[currentSport]}</span>
+                        </>
+                      ) : (
+                        <>
+                          <Upload size={36} className="text-blue-400 mb-4" />
+                          <span className="text-lg">Upload<br />Prepared Excel File</span>
+                        </>
+                      )}
+                      <input 
+                        id="fileUpload" 
+                        type="file" 
+                        accept=".xls,.xlsx,.csv" 
+                        className="hidden"
+                        onChange={handleFileUpload}
+                      />
+                    </label>
+                  </div>
+                </div>
+                {/* OR Divider */}
+                <div className="flex items-center my-10">
+                  <div className="flex-1 border-t border-gray-700"></div>
+                  <div className="px-8 text-2xl font-bold text-gray-400">OR</div>
+                  <div className="flex-1 border-t border-gray-700"></div>
+                </div>
+                {/* Manual Entry Section */}
+                <div className="mb-10">
+                  <button
+                    onClick={() => setManualEntryOpen(!manualEntryOpen)}
+                    className="w-full flex items-center justify-between px-8 py-5 bg-gray-800/60 rounded-lg hover:bg-gray-700/60 border border-gray-600"
+                  >
+                    <span className="text-xl font-semibold">Add Players' Name Manually</span>
+                    <ChevronDown className={`transform transition-transform ${manualEntryOpen ? 'rotate-180' : ''}`} size={28} />
+                  </button>
+                  {manualEntryOpen && (
+                    <div className="mt-6 p-8 bg-gray-800/40 rounded-lg border border-gray-700">
+                      <p className="text-gray-300 text-xl mb-4">Enter player or team names:</p>
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        {playerNames.map((name, idx) => (
+                          <div key={idx} className="flex flex-col gap-2">
+                            <label className="text-base font-medium text-gray-200 mb-1" htmlFor={`player-name-${idx}`}>{`Player/Team ${idx + 1} Name`}</label>
+                            <input
+                              id={`player-name-${idx}`}
+                              type="text"
+                              className="w-full bg-white text-black placeholder-gray-700 rounded-lg border border-gray-600 p-4 focus:outline-none focus:ring-2 focus:ring-blue-500 text-lg"
+                              placeholder={`Enter player/team ${idx + 1} name`}
+                              value={name}
+                              onChange={e => handlePlayerNameChange(idx, e.target.value)}
+                              autoComplete="off"
+                              style={{ backgroundColor: '#fff', color: '#000' }}
+                            />
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </div>
+                {/* Seeding Options */}
+                <div className="space-y-6 mb-10">
+                  <div className="flex flex-col md:flex-row md:items-center md:gap-4 mb-4">
+                    <span className="text-xl font-medium mb-2 md:mb-0">Do you want to add seeds?</span>
+                    <ToggleSwitch value={useSeeds} onChange={setUseSeeds} leftLabel="No" rightLabel="Yes" />
+                  </div>
+                  <div className="flex flex-col md:flex-row md:items-center md:gap-4">
+                    <span className="text-xl font-medium mb-2 md:mb-0">Do you want to special seeding?</span>
+                    <ToggleSwitch value={useSpecialSeeding} onChange={setUseSpecialSeeding} leftLabel="No" rightLabel="Yes" />
+                  </div>
+                </div>
+              </div>
+              {/* Generate Draw Button */}
+              <div className="flex justify-center">
+                <AnimatedButton
+                  color="green"
+                  onClick={handleGenerateDraw}
+                  disabled={selectedSports.length > 0 && Object.keys(uploadedFiles).length !== selectedSports.length}
+                >
+                  <span className="text-lg">GENERATE DRAW</span>
+                </AnimatedButton>
+              </div>
+            </div>
+          </main>
+        </div>
+        {/* Footer */}
+        <Footer />
+      </div>
+    </div>
+  );
+}
+
+export default UploadPlayers;
