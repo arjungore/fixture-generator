@@ -10,6 +10,8 @@ import MultiSportsPage from './pages/MultiSportsPage';
 import FixtureType from './pages/FixtureType';
 import UploadPlayers from './pages/UploadPlayers';
 import SeedingPage from './pages/SeedingPage';
+import AboutUs from './pages/AboutUs';
+import ContactUs from './pages/ContactUs';
 
 function App() {
   return (
@@ -25,6 +27,8 @@ function App() {
           <Route path="/profile" element={<Profile />} />
           <Route path="/existing-tournaments" element={<ExistingTournaments />} />
           <Route path="/tournaments/:tournamentId" element={<MultiSportsPage />} />
+          <Route path="/about" element={<AboutUs />} />
+          <Route path="/contact" element={<ContactUs />} />
         </Routes>
       </Router>
     </ProfileProvider>

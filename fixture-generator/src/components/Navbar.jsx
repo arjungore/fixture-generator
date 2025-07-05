@@ -1,10 +1,15 @@
 import React from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { useProfile } from '../context/ProfileContext';
 
 const Navbar = () => {
   const navigate = useNavigate();
+  const location = useLocation();
   const { profileImage } = useProfile();
+
+  const isActive = (path) => {
+    return location.pathname === path;
+  };
 
   return (
     <header className="w-full bg-black/40 backdrop-blur-md border-b border-gray-700/50 fixed top-0 left-0 z-50">
@@ -21,17 +26,43 @@ const Navbar = () => {
             </div>
           </div>
           {/* Navigation */}
-          <nav className="hidden lg:flex items-center space-x-24">
+          <nav className="hidden lg:flex items-center">
             <button
-              className="text-green-400 font-semibold text-lg hover:text-green-300 transition-colors duration-300 drop-shadow-md"
+              className={`font-semibold text-lg transition-colors duration-300 drop-shadow-md px-8 ${
+                isActive('/') ? 'text-green-400' : 'text-white hover:text-green-300'
+              }`}
               onClick={() => navigate('/')}
-              style={{ background: 'none', border: 'none', padding: 0, margin: 0, cursor: 'pointer' }}
+              style={{ background: 'none', border: 'none', padding: '0 2rem', margin: 0, cursor: 'pointer' }}
             >
               HOME
             </button>
-            <a href="#" className="text-white font-medium text-lg hover:text-green-300 transition-colors duration-300 drop-shadow-md">ABOUT US</a>
-            <a href="#" className="text-white font-medium text-lg hover:text-green-300 transition-colors duration-300 drop-shadow-md">CONTACT US</a>
-            <a href="#" className="text-white font-medium text-lg hover:text-green-300 transition-colors duration-300 drop-shadow-md">OUR SPORTS</a>
+            <button
+              className={`font-semibold text-lg transition-colors duration-300 drop-shadow-md px-8 ${
+                isActive('/about') ? 'text-green-400' : 'text-white hover:text-green-300'
+              }`}
+              onClick={() => navigate('/about')}
+              style={{ background: 'none', border: 'none', padding: '0 2rem', margin: 0, cursor: 'pointer' }}
+            >
+              ABOUT US
+            </button>
+            <button
+              className={`font-semibold text-lg transition-colors duration-300 drop-shadow-md px-8 ${
+                isActive('/contact') ? 'text-green-400' : 'text-white hover:text-green-300'
+              }`}
+              onClick={() => navigate('/contact')}
+              style={{ background: 'none', border: 'none', padding: '0 2rem', margin: 0, cursor: 'pointer' }}
+            >
+              CONTACT US
+            </button>
+            <button
+              className={`font-semibold text-lg transition-colors duration-300 drop-shadow-md px-8 ${
+                isActive('/sports') ? 'text-green-400' : 'text-white hover:text-green-300'
+              }`}
+              onClick={() => navigate('/sports')}
+              style={{ background: 'none', border: 'none', padding: '0 2rem', margin: 0, cursor: 'pointer' }}
+            >
+              OUR SPORTS
+            </button>
           </nav>
           {/* Profile Icon */}
           <div className="ml-4 cursor-pointer" onClick={() => navigate('/profile')}>

@@ -1,10 +1,13 @@
-import React, { useRef } from 'react';
+import React, { useRef, useState } from 'react';
 import Footer from '../components/Footer';
 import { useProfile } from '../context/ProfileContext';
+import ImageCropModal from '../components/ImageCropModal';
 
 const Profile = () => {
   const fileInputRef = useRef(null);
   const { profileImage, setProfileImage } = useProfile();
+  const [showCropModal, setShowCropModal] = useState(false);
+  const [selectedImage, setSelectedImage] = useState(null);
   const [formData, setFormData] = React.useState({
     firstName: '',
     lastName: '',
@@ -33,10 +36,15 @@ const Profile = () => {
     if (file) {
       const reader = new FileReader();
       reader.onload = (e) => {
-        setProfileImage(e.target.result);
+        setSelectedImage(e.target.result);
+        setShowCropModal(true);
       };
       reader.readAsDataURL(file);
     }
+  };
+
+  const handleCropComplete = (croppedImage) => {
+    setProfileImage(croppedImage);
   };
 
   const handleSubmit = (e) => {
@@ -119,15 +127,16 @@ const Profile = () => {
               <div className="flex flex-col items-center space-y-4">
                 <div className="relative group">
                   <div 
-                    className="w-32 h-32 rounded-full bg-gray-700 overflow-hidden mb-4 cursor-pointer"
+                    className="w-32 h-32 rounded-full bg-gray-700 overflow-hidden mb-4 cursor-pointer relative"
                     onClick={handleImageClick}
                   >
+                    <div className="absolute inset-0 bg-gray-800 blur-sm"></div>
                     <img
                       src={profileImage || "/profile-placeholder.jpg"}
                       alt="Profile"
-                      className="w-full h-full object-cover"
+                      className="absolute inset-0 w-full h-full object-cover z-10"
                     />
-                    <div className="absolute inset-0 bg-black bg-opacity-50 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-300">
+                    <div className="absolute inset-0 bg-black bg-opacity-50 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-300 z-20">
                       <svg xmlns="http://www.w3.org/2000/svg" className="h-10 w-10 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
@@ -189,6 +198,14 @@ const Profile = () => {
         </main>
         <Footer />
       </div>
+
+      {showCropModal && selectedImage && (
+        <ImageCropModal
+          image={selectedImage}
+          onCropComplete={handleCropComplete}
+          onClose={() => setShowCropModal(false)}
+        />
+      )}
     </div>
   );
 };
