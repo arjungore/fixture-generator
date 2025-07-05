@@ -13,6 +13,8 @@ import SeedingPage from './pages/SeedingPage';
 import AboutUs from './pages/AboutUs';
 import ContactUs from './pages/ContactUs';
 import SingleEliminationPage from './pages/SingleEliminationPage';
+import GroupResults from './pages/GroupResults';
+import FinalFixtures from './pages/FinalFixtures';
 
 function App() {
   return (
@@ -31,6 +33,8 @@ function App() {
           <Route path="/tournaments/:tournamentId" element={<MultiSportsPage />} />
           <Route path="/about" element={<AboutUs />} />
           <Route path="/contact" element={<ContactUs />} />
+          <Route path="/group-results" element={<GroupResults />} />
+          <Route path="/final-fixtures" element={<FinalFixtures />} />
         </Routes>
       </Router>
     </ProfileProvider>

@@ -167,7 +167,6 @@ const SeedingPage = () => {
       specialSeed: specialSeedingPlayers.includes(player)
     }));
     
-    // Navigate based on fixture type
     switch (fixtureType) {
       case 'Single Elimination':
         navigate('/single-elimination', { 
@@ -182,16 +181,22 @@ const SeedingPage = () => {
         });
         break;
       case 'Double Elimination':
-        // To be implemented
         alert('Double Elimination fixtures coming soon!');
         break;
       case 'Round Robin':
-        // To be implemented
         alert('Round Robin fixtures coming soon!');
         break;
       case 'Group Stage':
-        // To be implemented
-        alert('Group Stage fixtures coming soon!');
+        // Navigate to group results page
+        navigate('/group-results', {
+          state: {
+            selectedSports,
+            currentSport,
+            players,
+            useSeeds,
+            useSpecialSeeding
+          }
+        });
         break;
       default:
         alert('Please select a valid fixture type');
