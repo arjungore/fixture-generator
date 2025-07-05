@@ -245,4 +245,6 @@ const ImageCropModal = ({ image, onCropComplete, onClose }) => {
   );
 };
 
-export default ImageCropModal; 
+export default ImageCropModal;
+// No changes needed in this file for column width adjustments related to "seed" and "special seeding".
+// The request appears to be for a table or grid component, not the image crop modal.

@@ -1,8 +1,9 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { Search, ArrowLeft } from 'lucide-react';
+import { Search, ArrowLeft, Info } from 'lucide-react';
 import Navbar from '../components/Navbar';
 import Footer from '../components/Footer';
+import SeedingInfoModal from '../components/SeedingInfoModal';
 
 // AnimatedButton component
 function AnimatedButton({ color, children, onClick, disabled }) {
@@ -72,67 +73,37 @@ function PlayerCard({ player, index, onDragStart, isDragging, column }) {
 }
 
 // DropZone component
-function DropZone({ title, players, onDrop, onDragOver, column, searchTerm, multiRow }) {
-  const filteredPlayers = players.filter(player => 
-    player.name.toLowerCase().includes(searchTerm.toLowerCase())
-  );
-
-  const getZoneStyle = () => {
-    if (column === 'seeding') return 'border-yellow-500/50 bg-yellow-500/5';
-    if (column === 'special') return 'border-purple-500/50 bg-purple-500/5';
-    return 'border-gray-600/50 bg-gray-800/20';
-  };
-
+const DropZone = ({ title, players, onDrop, onDragOver, column, searchTerm, multiRow }) => {
   return (
-    <div className="flex-1 min-h-[400px]"> {/* Removed max-h-[500px] */}
-      <h3 className="text-xl font-bold mb-3 text-center text-gray-200">{title}</h3>
-      <div
-        onDrop={onDrop}
-        onDragOver={onDragOver}
-        className={`h-full border-2 border-solid rounded-xl p-4 transition-all duration-200 ${getZoneStyle()} overflow-y-auto`}
-      >
-        {filteredPlayers.length > 0 ? (
-          multiRow ? (
-            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
-              {filteredPlayers.map((player, index) => (
-                <PlayerCard
-                  key={`${player.id}-${column}`}
-                  player={player}
-                  index={index}
-                  onDragStart={(e, p, i) => {
-                    e.dataTransfer.setData('text/plain', JSON.stringify({ player: p, sourceColumn: column, sourceIndex: i }));
-                  }}
-                  column={column}
-                />
-              ))}
-            </div>
-          ) : (
-            <div className="space-y-2">
-              {filteredPlayers.map((player, index) => (
-                <PlayerCard
-                  key={`${player.id}-${column}`}
-                  player={player}
-                  index={index}
-                  onDragStart={(e, p, i) => {
-                    e.dataTransfer.setData('text/plain', JSON.stringify({ player: p, sourceColumn: column, sourceIndex: i }));
-                  }}
-                  column={column}
-                />
-              ))}
-            </div>
-          )
-        ) : (
-          <div className="flex items-center justify-center h-full text-gray-400">
-            <div className="text-center">
-              <div className="text-4xl mb-2">📋</div>
-              <p>{searchTerm ? 'No players match your search' : 'Drop players here'}</p>
-            </div>
+    <div
+      onDrop={onDrop}
+      onDragOver={onDragOver}
+      className={`min-h-[75vh] rounded-xl border-2 border-dashed border-gray-600 bg-black/30 p-4 transition-colors ${
+        multiRow ? 'grid grid-cols-2 gap-4 content-start' : 'space-y-4'
+      }`}
+    >
+      {players
+        .filter(player =>
+          player.toLowerCase().includes(searchTerm.toLowerCase())
+        )
+        .map((player, index) => (
+          <div
+            key={index}
+            draggable
+            onDragStart={(e) => {
+              e.dataTransfer.setData('text/plain', JSON.stringify({
+                player,
+                fromColumn: column
+              }));
+            }}
+            className="bg-white/10 backdrop-blur-sm rounded-lg p-3 cursor-move hover:bg-white/20 transition-colors"
+          >
+            {player}
           </div>
-        )}
-      </div>
+        ))}
     </div>
   );
-}
+};
 
 const SeedingPage = () => {
   const location = useLocation();
@@ -148,17 +119,10 @@ const SeedingPage = () => {
   } = location.state || {};
 
   const [searchTerm, setSearchTerm] = useState('');
+  const [showInfoModal, setShowInfoModal] = useState(true);
   
-  // Initialize players with unique IDs
-  const [allPlayers, setAllPlayers] = useState(
-    playersList.map((name, index) => ({
-      id: `player-${index}`,
-      name: name || `Player ${index + 1}`,
-      team: `Team ${index + 1}`,
-      originalIndex: index
-    }))
-  );
-  
+  // Initialize players list
+  const [allPlayers, setAllPlayers] = useState(playersList);
   const [seedingPlayers, setSeedingPlayers] = useState([]);
   const [specialSeedingPlayers, setSpecialSeedingPlayers] = useState([]);
 
@@ -172,17 +136,17 @@ const SeedingPage = () => {
   const handleDrop = (e, targetColumn) => {
     e.preventDefault();
     const data = JSON.parse(e.dataTransfer.getData('text/plain'));
-    const { player, sourceColumn } = data;
+    const { player, fromColumn } = data;
 
-    if (sourceColumn === targetColumn) return; // Same column, do nothing
+    if (fromColumn === targetColumn) return; // Same column, do nothing
 
     // Remove player from source
-    if (sourceColumn === 'all') {
-      setAllPlayers(prev => prev.filter(p => p.id !== player.id));
-    } else if (sourceColumn === 'seeding') {
-      setSeedingPlayers(prev => prev.filter(p => p.id !== player.id));
-    } else if (sourceColumn === 'special') {
-      setSpecialSeedingPlayers(prev => prev.filter(p => p.id !== player.id));
+    if (fromColumn === 'all') {
+      setAllPlayers(prev => prev.filter(p => p !== player));
+    } else if (fromColumn === 'seeding') {
+      setSeedingPlayers(prev => prev.filter(p => p !== player));
+    } else if (fromColumn === 'special') {
+      setSpecialSeedingPlayers(prev => prev.filter(p => p !== player));
     }
 
     // Add player to target
@@ -195,24 +159,43 @@ const SeedingPage = () => {
     }
   };
 
-  const handleGenerateDraw = () => {
-    // Prepare seeding data
-    const seedingData = {
-      regularSeeds: seedingPlayers,
-      specialSeeds: specialSeedingPlayers,
-      remainingPlayers: allPlayers
-    };
+  const handleGenerateDraw = (fixtureType) => {
+    // Prepare all players list with seeding information
+    const players = allPlayers.map(player => ({
+      name: player,
+      seed: seedingPlayers.includes(player) ? seedingPlayers.indexOf(player) + 1 : null,
+      specialSeed: specialSeedingPlayers.includes(player)
+    }));
     
-    // Navigate to bracket/draw generation page
-    navigate('/tournament-brackets', { 
-      state: { 
-        selectedSports,
-        currentSport,
-        seedingData,
-        useSeeds,
-        useSpecialSeeding
-      }
-    });
+    // Navigate based on fixture type
+    switch (fixtureType) {
+      case 'Single Elimination':
+        navigate('/single-elimination', { 
+          state: { 
+            tournamentName: "Chandigarh Sports League",
+            sport: currentSport,
+            fixtureType: "Single Elimination",
+            numberOfPlayers: players.length.toString(),
+            seeds: seedingPlayers.length > 0 ? "Yes" : "No",
+            players
+          }
+        });
+        break;
+      case 'Double Elimination':
+        // To be implemented
+        alert('Double Elimination fixtures coming soon!');
+        break;
+      case 'Round Robin':
+        // To be implemented
+        alert('Round Robin fixtures coming soon!');
+        break;
+      case 'Group Stage':
+        // To be implemented
+        alert('Group Stage fixtures coming soon!');
+        break;
+      default:
+        alert('Please select a valid fixture type');
+    }
   };
 
   const handleBack = () => {
@@ -238,6 +221,9 @@ const SeedingPage = () => {
 
   return (
     <div className="w-full min-h-screen relative text-white overflow-x-hidden">
+      {/* Info Modal */}
+      <SeedingInfoModal isOpen={showInfoModal} onClose={() => setShowInfoModal(false)} />
+
       {/* Stadium Background */}
       <div
         className="fixed inset-0 bg-cover bg-center bg-no-repeat"
@@ -247,7 +233,6 @@ const SeedingPage = () => {
       />
       
       <div className="relative z-10 w-full flex flex-col">
-        {/* Header */}
         <Navbar />
 
         {/* Main Content */}
@@ -289,21 +274,47 @@ const SeedingPage = () => {
             </div>
 
             {/* Drag and Drop Area */}
-            <div className="w-full mx-0 bg-black/60 backdrop-blur-lg rounded-3xl shadow-2xl border-2 border-gray-700/70 p-6 lg:p-8 pb-10 lg:pb-12 mb-8"> {/* Reduced padding */}
-              <div
-                className={`grid ${
-                  useSeeds && useSpecialSeeding
-                    ? 'grid-cols-1 lg:grid-cols-10' // Using 10 columns for better proportion control
-                    : useSeeds || useSpecialSeeding
-                    ? 'grid-cols-1 lg:grid-cols-4' // 1:3 ratio when only one seeding column
-                    : 'grid-cols-1'
-                } gap-x-4 lg:gap-x-8 gap-y-6 items-stretch w-full`}
-              >
-                {/* Seeding Column - Only show if useSeeds is true */}
+            <div className="w-full mx-0 bg-black/60 backdrop-blur-lg rounded-3xl shadow-2xl border-2 border-gray-700/70 p-6 lg:p-8 pb-10 lg:pb-12 mb-8">
+              {/* Column Headers */}
+              <div className="flex gap-8 mb-4">
                 {useSeeds && (
-                  <div className="flex flex-col justify-center h-full mb-6 w-full lg:col-span-2"> {/* Reduced margin */}
+                  <div className="w-[240px] flex-shrink-0">
+                    <div className="flex items-center justify-center gap-2">
+                      <h3 className="text-xl font-bold text-center">🏆 SEEDING</h3>
+                      <button
+                        onClick={() => setShowInfoModal(true)}
+                        className="text-gray-400 hover:text-white transition-colors"
+                      >
+                        <Info size={16} />
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                <div className="flex-1 min-w-0">
+                  <h3 className="text-xl font-bold text-center">👥 ALL PLAYERS</h3>
+                </div>
+
+                {useSpecialSeeding && (
+                  <div className="w-[240px] flex-shrink-0">
+                    <div className="flex items-center justify-center gap-2">
+                      <h3 className="text-xl font-bold text-center">⭐ SPECIAL SEEDING</h3>
+                      <button
+                        onClick={() => setShowInfoModal(true)}
+                        className="text-gray-400 hover:text-white transition-colors"
+                      >
+                        <Info size={16} />
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {/* Drop Zones */}
+              <div className="flex gap-8 items-start">
+                {useSeeds && (
+                  <div className="w-[240px] flex-shrink-0">
                     <DropZone
-                      title="🏆 SEEDING"
                       players={seedingPlayers}
                       onDrop={(e) => handleDrop(e, 'seeding')}
                       onDragOver={handleDragOver}
@@ -313,16 +324,8 @@ const SeedingPage = () => {
                   </div>
                 )}
 
-                {/* All Players Column - 60% width when both seeding columns present */}
-                <div className={`flex flex-col justify-center h-full mb-6 w-full ${
-                  useSeeds && useSpecialSeeding
-                    ? 'lg:col-span-6' // 60% width (6/10)
-                    : (useSeeds || useSpecialSeeding)
-                    ? 'lg:col-span-3' // 75% width (3/4) when only one seeding column
-                    : ''
-                }`}>
+                <div className="flex-1 min-w-0">
                   <DropZone
-                    title="👥 ALL PLAYERS"
                     players={allPlayers}
                     onDrop={(e) => handleDrop(e, 'all')}
                     onDragOver={handleDragOver}
@@ -332,11 +335,9 @@ const SeedingPage = () => {
                   />
                 </div>
 
-                {/* Special Seeding Column - Only show if useSpecialSeeding is true */}
                 {useSpecialSeeding && (
-                  <div className="flex flex-col justify-center h-full mb-6 w-full lg:col-span-2"> {/* Reduced margin */}
+                  <div className="w-[240px] flex-shrink-0">
                     <DropZone
-                      title="⭐ SPECIAL SEEDING"
                       players={specialSeedingPlayers}
                       onDrop={(e) => handleDrop(e, 'special')}
                       onDragOver={handleDragOver}
@@ -360,24 +361,79 @@ const SeedingPage = () => {
             </div>
 
             {/* Action Buttons */}
-            <div className="flex justify-center gap-4 mb-16 mt-8">
-              <AnimatedButton
-                color="blue"
-                onClick={handleBack}
-              >
-                BACK
-              </AnimatedButton>
-              <AnimatedButton
-                color="green"
-                onClick={handleGenerateDraw}
-              >
-                GENERATE DRAW
-              </AnimatedButton>
+            <div className="mb-16 mt-8">
+              {/* Back Button Row */}
+              <div className="flex justify-center mb-6">
+                <AnimatedButton
+                  color="blue"
+                  onClick={handleBack}
+                >
+                  Back
+                </AnimatedButton>
+              </div>
+
+              {/* Generate Buttons Grid */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 max-w-3xl mx-auto">
+                <div className="col-span-1">
+                  <AnimatedButton
+                    color="green"
+                    onClick={() => handleGenerateDraw('Single Elimination')}
+                    disabled={allPlayers.length === 0}
+                    className="w-full"
+                  >
+                    <div className="flex flex-col items-center">
+                      <span className="text-lg">Single Elimination</span>
+                      <span className="text-sm opacity-75">Knockout Tournament</span>
+                    </div>
+                  </AnimatedButton>
+                </div>
+
+                <div className="col-span-1">
+                  <AnimatedButton
+                    color="green"
+                    onClick={() => handleGenerateDraw('Double Elimination')}
+                    disabled={allPlayers.length === 0}
+                    className="w-full"
+                  >
+                    <div className="flex flex-col items-center">
+                      <span className="text-lg">Double Elimination</span>
+                      <span className="text-sm opacity-75">Two Chances</span>
+                    </div>
+                  </AnimatedButton>
+                </div>
+
+                <div className="col-span-1">
+                  <AnimatedButton
+                    color="green"
+                    onClick={() => handleGenerateDraw('Round Robin')}
+                    disabled={allPlayers.length === 0}
+                    className="w-full"
+                  >
+                    <div className="flex flex-col items-center">
+                      <span className="text-lg">Round Robin</span>
+                      <span className="text-sm opacity-75">Everyone Plays Everyone</span>
+                    </div>
+                  </AnimatedButton>
+                </div>
+
+                <div className="col-span-1">
+                  <AnimatedButton
+                    color="green"
+                    onClick={() => handleGenerateDraw('Group Stage')}
+                    disabled={allPlayers.length === 0}
+                    className="w-full"
+                  >
+                    <div className="flex flex-col items-center">
+                      <span className="text-lg">Group Stage</span>
+                      <span className="text-sm opacity-75">Multiple Groups</span>
+                    </div>
+                  </AnimatedButton>
+                </div>
+              </div>
             </div>
           </div>
         </main>
 
-        {/* Footer */}
         <Footer />
       </div>
     </div>

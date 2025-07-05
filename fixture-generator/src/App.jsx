@@ -12,6 +12,7 @@ import UploadPlayers from './pages/UploadPlayers';
 import SeedingPage from './pages/SeedingPage';
 import AboutUs from './pages/AboutUs';
 import ContactUs from './pages/ContactUs';
+import SingleEliminationPage from './pages/SingleEliminationPage';
 
 function App() {
   return (
@@ -24,6 +25,7 @@ function App() {
           <Route path="/fixture-type" element={<FixtureType />} />
           <Route path="/upload-players" element={<UploadPlayers />} />
           <Route path="/seeding" element={<SeedingPage />} />
+          <Route path="/single-elimination" element={<SingleEliminationPage />} />
           <Route path="/profile" element={<Profile />} />
           <Route path="/existing-tournaments" element={<ExistingTournaments />} />
           <Route path="/tournaments/:tournamentId" element={<MultiSportsPage />} />
