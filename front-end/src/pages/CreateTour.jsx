@@ -5,7 +5,7 @@ import Navbar from '../components/Navbar';
 import Footer from '../components/Footer';
 
 // AnimatedButton component
-function AnimatedButton({ color, children, onClick }) {
+function AnimatedButton({ color, children, onClick, disabled }) {
   const [active, setActive] = React.useState(false);
 
   let activeClass = '';
@@ -27,7 +27,8 @@ function AnimatedButton({ color, children, onClick }) {
     <button
       className={
         (active ? activeClass : normalClass) +
-        ' font-bold py-3 px-8 rounded-xl min-w-48 text-base transition-all duration-150'
+        ' font-bold py-3 px-8 rounded-xl min-w-48 text-base transition-all duration-150' +
+        (disabled ? ' opacity-50 cursor-not-allowed' : '')
       }
       style={{ outline: active ? 'none' : undefined }}
       onMouseDown={() => setActive(true)}
@@ -36,7 +37,8 @@ function AnimatedButton({ color, children, onClick }) {
       onMouseEnter={() => setActive(true)}
       onTouchStart={() => setActive(true)}
       onTouchEnd={() => setActive(false)}
-      onClick={onClick}
+      onClick={disabled ? undefined : onClick}
+      disabled={disabled}
     >
       {children}
     </button>
@@ -82,6 +84,7 @@ const sportsOptions = [
 const CreateTour = () => {
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const [selectedSports, setSelectedSports] = useState([]);
+  const [tournamentName, setTournamentName] = useState(""); // add state for tournament name
   const dropdownRef = useRef(null);
   const navigate = useNavigate();
 
@@ -109,12 +112,16 @@ const CreateTour = () => {
   };
 
   const handleCreateTournament = () => {
+    if (!tournamentName.trim()) {
+      alert('Please enter a tournament name');
+      return;
+    }
     if (selectedSports.length === 0) {
       alert('Please select at least one sport');
       return;
     }
     // Navigate to fixture type page with selected sports
-    navigate('/fixture-type', { state: { selectedSports } });
+    navigate('/fixture-type', { state: { selectedSports, tournamentName } });
   };
 
   return (
@@ -146,6 +153,8 @@ const CreateTour = () => {
                   type="text"
                   placeholder="Enter Name of Tournament"
                   className="w-full px-4 py-3 rounded-lg bg-gray-800/80 border border-gray-600 text-white focus:outline-none focus:ring-2 focus:ring-green-400 transition"
+                  value={tournamentName}
+                  onChange={e => setTournamentName(e.target.value)}
                 />
               </div>
               <div className="mb-2">
@@ -164,11 +173,12 @@ const CreateTour = () => {
                         ? 'Select Sports'
                         : selectedSports.join(', ')}
                     </span>
-                    <ChevronDown size={20} />
+                    <ChevronDown className="w-5 h-5 ml-2" />
                   </button>
                   {dropdownOpen && (
-                    <div className="mt-2 bg-black/90 border border-green-500 rounded-xl shadow-2xl z-30 p-4 max-h-64 overflow-y-auto custom-scrollbar">
-                      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                    <div className="absolute z-40 w-full mt-2 rounded-lg bg-gray-800/90 border border-gray-700 shadow-lg overflow-hidden custom-scrollbar"
+                      style={{ maxHeight: '20rem', overflowY: 'auto' }}>
+                      <div className="p-4 grid grid-cols-2 md:grid-cols-4 gap-4">
                         {sportsOptions.map((sport) => (
                           <div
                             key={sport.name}
@@ -186,10 +196,10 @@ const CreateTour = () => {
                             />
                             <div className="absolute top-2 right-2">
                               <input
+                                className="form-checkbox h-5 w-5 text-green-500 bg-black border-gray-400 rounded focus:ring-0"
                                 type="checkbox"
                                 checked={selectedSports.includes(sport.name)}
                                 readOnly
-                                className="form-checkbox h-5 w-5 text-green-500 bg-black border-gray-400 rounded focus:ring-0"
                               />
                             </div>
                             <div className="p-2 text-center font-semibold text-white text-base">
@@ -203,8 +213,8 @@ const CreateTour = () => {
                 </div>
               </div>
               <div className="flex justify-center mt-8">
-                <AnimatedButton color="green" onClick={handleCreateTournament}>
-                  CREATE TOURNAMENT
+                <AnimatedButton color="green" onClick={handleCreateTournament} disabled={!tournamentName.trim()}>
+                  NEXT
                 </AnimatedButton>
               </div>
             </div>
@@ -223,15 +233,9 @@ export default CreateTour;
 <style jsx>{`
   .custom-scrollbar::-webkit-scrollbar {
     width: 0;
-    background: transparent;
-    display: none;
-  }
-  .custom-scrollbar::-webkit-scrollbar-thumb {
-    background: transparent;
-    display: none;
   }
   .custom-scrollbar {
-    scrollbar-width: none;
     -ms-overflow-style: none;
+    scrollbar-width: none;
   }
 `}</style>

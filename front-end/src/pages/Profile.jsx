@@ -2,6 +2,7 @@ import React, { useRef, useState } from 'react';
 import Footer from '../components/Footer';
 import { useProfile } from '../context/ProfileContext';
 import ImageCropModal from '../components/ImageCropModal';
+import Navbar from '../components/Navbar';
 
 const Profile = () => {
   const fileInputRef = useRef(null);
@@ -55,6 +56,7 @@ const Profile = () => {
 
   return (
     <div className="w-full min-h-screen relative text-white">
+      <Navbar />
       {/* Stadium Background */}
       <div
         className="fixed inset-0 bg-cover bg-center bg-no-repeat"

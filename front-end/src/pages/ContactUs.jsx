@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import Navbar from '../components/Navbar';
 import Footer from '../components/Footer';
 
 const ContactUs = () => {
@@ -31,6 +32,7 @@ const ContactUs = () => {
 
   return (
     <div className="w-full min-h-screen relative text-white">
+      <Navbar />
       {/* Background */}
       <div
         className="fixed inset-0 bg-cover bg-center bg-no-repeat"
@@ -40,7 +42,7 @@ const ContactUs = () => {
       />
 
       {/* Content */}
-      <div className="relative z-10 pt-24 pb-16">
+      <div className="relative z-10 pt-24 pb-8">
         <div className="max-w-7xl mx-auto px-4">
           {/* Header */}
           <div className="text-center mb-16">
@@ -202,4 +204,4 @@ const ContactUs = () => {
   );
 };
 
-export default ContactUs; 
+export default ContactUs;

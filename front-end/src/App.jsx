@@ -4,6 +4,7 @@ import HomePage from './pages/HomePage';
 import CreateTour from './pages/CreateTour';
 import Profile from './pages/Profile';
 import Navbar from './components/Navbar';
+import ScrollToTop from './components/ScrollToTop';
 import { ProfileProvider } from './context/ProfileContext';
 import ExistingTournaments from './pages/ExistingTournaments';
 import MultiSportsPage from './pages/MultiSportsPage';
@@ -20,6 +21,7 @@ function App() {
   return (
     <ProfileProvider>
       <Router>
+        <ScrollToTop />
         <Navbar />
         <Routes>
           <Route path="/" element={<HomePage />} />

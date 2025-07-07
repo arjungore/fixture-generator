@@ -12,7 +12,7 @@ const Navbar = () => {
   };
 
   return (
-    <header className="w-full bg-black/40 backdrop-blur-md border-b border-gray-700/50 fixed top-0 left-0 z-50">
+    <header className="w-full bg-black/40 border-b border-gray-700/50 fixed top-0 left-0 z-50">
       <div className="w-full px-6 lg:px-12 py-1.5">
         <div className="flex items-center justify-between">
           {/* Logo */}

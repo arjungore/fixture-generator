@@ -119,29 +119,29 @@ const HomePage = () => {
     let activeClass = "";
     let normalClass = "";
     if (color === "green") {
-      // Use #7ED321 for all green button states, with black text
-      activeClass = "border-2 border-[#7ED321] bg-[#7ED321]/20 text-black shadow-green-300/40";
-      normalClass = "bg-[#7ED321] text-black hover:bg-[#6fc41a] active:bg-[#6fc41a] shadow-2xl hover:shadow-green-300/30";
+      // Use #7ED321 for all green button states, with white text and no transparency
+      activeClass = "border-2 border-[#7ED321] bg-[#7ED321] text-white shadow-green-300/40";
+      normalClass = "border-2 border-transparent bg-[#7ED321] text-white shadow-2xl hover:scale-105 hover:shadow-green-300/20";
     } else if (color === "blue") {
-      activeClass = "border-2 border-blue-400 bg-blue-600/20 text-blue-400";
-      normalClass = "bg-gradient-to-r from-blue-500 to-blue-600 hover:from-blue-600 hover:to-blue-700 text-white shadow-2xl hover:shadow-blue-500/30";
+      // Make blue button solid and always white text, like green button
+      activeClass = "border-2 border-blue-500 bg-blue-600 text-white shadow-blue-300/40";
+      normalClass = "border-2 border-transparent bg-blue-600 text-white shadow-2xl hover:scale-105 hover:shadow-blue-300/20";
     } else {
       // fallback
       activeClass = "border-2 border-gray-400 bg-gray-600/20 text-gray-400";
-      normalClass = "bg-gray-400 text-white";
+      normalClass = "border-2 border-transparent bg-gray-400 text-white";
     }
 
     return (
       <button
         className={
           (active ? activeClass : normalClass) +
-          " font-bold py-3 px-8 rounded-xl min-w-48 text-base transition-all duration-150"
+          " font-bold py-3 px-8 rounded-xl min-w-64 text-base transition-all duration-150 whitespace-nowrap"
         }
         style={{ outline: active ? "none" : undefined }}
         onMouseDown={() => setActive(true)}
         onMouseUp={() => setActive(false)}
         onMouseLeave={() => setActive(false)}
-        onMouseEnter={() => setActive(true)}
         onTouchStart={() => setActive(true)}
         onTouchEnd={() => setActive(false)}
         onClick={onClick}
@@ -239,7 +239,7 @@ const HomePage = () => {
               CREATE TOURNAMENT
             </AnimatedButton>
             <AnimatedButton color="blue" onClick={() => navigate('/existing-tournaments')}>
-              EXISTING TOURNAMENT
+              MY TOURNAMENTS
             </AnimatedButton>
           </div>
           {/* Spacer to push stats section just a little below the fold */}
@@ -263,6 +263,8 @@ const HomePage = () => {
               </div>
             </div>
           </div>
+          {/* Bottom spacing to ensure footer doesn't overlap */}
+          <div className="h-8"></div>
         </main>
         {/* Footer */}
         <Footer />

@@ -1,10 +1,12 @@
 import React from 'react';
+import Navbar from '../components/Navbar';
 import Footer from '../components/Footer';
 import reactLogo from '../assets/react.svg';
 
 const AboutUs = () => {
   return (
     <div className="w-full min-h-screen relative text-white">
+      <Navbar />
       {/* Hero Section with Large Image */}
       <div className="relative h-[70vh] overflow-hidden">
         <div
@@ -160,4 +162,4 @@ const AboutUs = () => {
   );
 };
 
-export default AboutUs; 
+export default AboutUs;
