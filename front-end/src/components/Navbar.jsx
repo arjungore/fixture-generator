@@ -16,14 +16,8 @@ const Navbar = () => {
       <div className="w-full px-6 lg:px-12 py-1.5">
         <div className="flex items-center justify-between">
           {/* Logo */}
-          <div className="flex items-center space-x-3">
-            <div className="bg-gradient-to-r from-green-400 to-green-600 p-1.5 rounded-xl shadow-2xl">
-              <span className="text-black font-bold text-2xl">Z</span>
-            </div>
-            <div>
-              <div className="font-bold text-2xl text-white drop-shadow-lg">ZEMO</div>
-              <div className="text-sm text-gray-300">SPORTS LIVE</div>
-            </div>
+          <div className="flex items-center">
+            <img src="/main-website-logo.png" alt="Main Website Logo" className="h-12 w-auto" />
           </div>
           {/* Navigation */}
           <nav className="hidden lg:flex items-center">

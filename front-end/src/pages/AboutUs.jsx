@@ -39,9 +39,7 @@ const AboutUs = () => {
                 powered by our platform, we're redefining how sports events are organized and experienced.
               </p>
               <div className="flex items-center space-x-4">
-                <div className="w-16 h-16 bg-gradient-to-r from-green-400 to-lime-500 rounded-full flex items-center justify-center">
-                  <img src={reactLogo} alt="ZEMO Logo" className="w-10 h-10" />
-                </div>
+                {/* Logo removed as requested */}
                 <div>
                   <h3 className="text-xl font-semibold text-white">ZEMO Sports Live</h3>
                   <p className="text-gray-400">Empowering sports communities</p>

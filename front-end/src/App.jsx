@@ -15,7 +15,6 @@ import AboutUs from './pages/AboutUs';
 import ContactUs from './pages/ContactUs';
 import OurSports from './pages/OurSports';
 import SingleEliminationPage from './pages/SingleEliminationPage';
-import OurSports from './pages/OurSports';
 import GroupResults from './pages/GroupResults';
 import FinalFixtures from './pages/FinalFixtures';
 
