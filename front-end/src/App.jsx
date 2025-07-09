@@ -13,6 +13,7 @@ import UploadPlayers from './pages/UploadPlayers';
 import SeedingPage from './pages/SeedingPage';
 import AboutUs from './pages/AboutUs';
 import ContactUs from './pages/ContactUs';
+import OurSports from './pages/OurSports';
 import SingleEliminationPage from './pages/SingleEliminationPage';
 import OurSports from './pages/OurSports';
 import GroupResults from './pages/GroupResults';
