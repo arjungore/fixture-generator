@@ -13,6 +13,7 @@ import UploadPlayers from './pages/UploadPlayers';
 import SeedingPage from './pages/SeedingPage';
 import AboutUs from './pages/AboutUs';
 import ContactUs from './pages/ContactUs';
+import OurSports from './pages/OurSports';
 import SingleEliminationPage from './pages/SingleEliminationPage';
 import GroupResults from './pages/GroupResults';
 import FinalFixtures from './pages/FinalFixtures';
@@ -35,6 +36,7 @@ function App() {
           <Route path="/tournaments/:tournamentId" element={<MultiSportsPage />} />
           <Route path="/about" element={<AboutUs />} />
           <Route path="/contact" element={<ContactUs />} />
+          <Route path="/sports" element={<OurSports />} />
           <Route path="/group-results" element={<GroupResults />} />
           <Route path="/final-fixtures" element={<FinalFixtures />} />
         </Routes>

@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { User, ChevronDown } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import Navbar from '../components/Navbar';
 import Footer from '../components/Footer';
 
@@ -87,6 +87,19 @@ const CreateTour = () => {
   const [tournamentName, setTournamentName] = useState(""); // add state for tournament name
   const dropdownRef = useRef(null);
   const navigate = useNavigate();
+  const location = useLocation();
+
+  // Check if sport was pre-selected from Our Sports page
+  useEffect(() => {
+    if (location.state?.selectedSport) {
+      setSelectedSports([location.state.selectedSport]);
+    }
+    // If fixture type was also passed, we could store it for later use
+    if (location.state?.fixtureType) {
+      // Store fixture type preference (could be used in fixture type selection later)
+      localStorage.setItem('preferredFixtureType', location.state.fixtureType);
+    }
+  }, [location.state]);
 
   // Close dropdown on outside click
   useEffect(() => {
