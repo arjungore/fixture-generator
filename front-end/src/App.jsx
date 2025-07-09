@@ -6,7 +6,7 @@ import Profile from './pages/Profile';
 import Navbar from './components/Navbar';
 import ScrollToTop from './components/ScrollToTop';
 import { ProfileProvider } from './context/ProfileContext';
-import ExistingTournaments from './pages/ExistingTournaments';
+import MyTournaments from './pages/MyTournaments';
 import MultiSportsPage from './pages/MultiSportsPage';
 import FixtureType from './pages/FixtureType';
 import UploadPlayers from './pages/UploadPlayers';
@@ -14,6 +14,7 @@ import SeedingPage from './pages/SeedingPage';
 import AboutUs from './pages/AboutUs';
 import ContactUs from './pages/ContactUs';
 import SingleEliminationPage from './pages/SingleEliminationPage';
+import OurSports from './pages/OurSports';
 import GroupResults from './pages/GroupResults';
 import FinalFixtures from './pages/FinalFixtures';
 
@@ -31,10 +32,11 @@ function App() {
           <Route path="/seeding" element={<SeedingPage />} />
           <Route path="/single-elimination" element={<SingleEliminationPage />} />
           <Route path="/profile" element={<Profile />} />
-          <Route path="/existing-tournaments" element={<ExistingTournaments />} />
+          <Route path="/my-tournaments" element={<MyTournaments />} />
           <Route path="/tournaments/:tournamentId" element={<MultiSportsPage />} />
           <Route path="/about" element={<AboutUs />} />
           <Route path="/contact" element={<ContactUs />} />
+          <Route path="/sports" element={<OurSports />} />
           <Route path="/group-results" element={<GroupResults />} />
           <Route path="/final-fixtures" element={<FinalFixtures />} />
         </Routes>

@@ -1,7 +1,6 @@
 import React from 'react';
 import Navbar from '../components/Navbar';
 import Footer from '../components/Footer';
-import reactLogo from '../assets/react.svg';
 
 const AboutUs = () => {
   return (

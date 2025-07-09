@@ -3,6 +3,7 @@ import { ChevronLeft, ChevronRight, User } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import Navbar from '../components/Navbar';
 import Footer from '../components/Footer';
+import AnimatedButton from '../components/AnimatedButton';
 
 const sportsImages = [
   {
@@ -112,45 +113,6 @@ const HomePage = () => {
     }
   }, []);
 
-  // AnimatedButton component
-  function AnimatedButton({ color, children, onClick }) {
-    const [active, setActive] = React.useState(false);
-
-    let activeClass = "";
-    let normalClass = "";
-    if (color === "green") {
-      // Use #7ED321 for all green button states, with white text and no transparency
-      activeClass = "border-2 border-[#7ED321] bg-[#7ED321] text-white shadow-green-300/40";
-      normalClass = "border-2 border-transparent bg-[#7ED321] text-white shadow-2xl hover:scale-105 hover:shadow-green-300/20";
-    } else if (color === "blue") {
-      // Make blue button solid and always white text, like green button
-      activeClass = "border-2 border-blue-500 bg-blue-600 text-white shadow-blue-300/40";
-      normalClass = "border-2 border-transparent bg-blue-600 text-white shadow-2xl hover:scale-105 hover:shadow-blue-300/20";
-    } else {
-      // fallback
-      activeClass = "border-2 border-gray-400 bg-gray-600/20 text-gray-400";
-      normalClass = "border-2 border-transparent bg-gray-400 text-white";
-    }
-
-    return (
-      <button
-        className={
-          (active ? activeClass : normalClass) +
-          " font-bold py-3 px-8 rounded-xl min-w-64 text-base transition-all duration-150 whitespace-nowrap"
-        }
-        style={{ outline: active ? "none" : undefined }}
-        onMouseDown={() => setActive(true)}
-        onMouseUp={() => setActive(false)}
-        onMouseLeave={() => setActive(false)}
-        onTouchStart={() => setActive(true)}
-        onTouchEnd={() => setActive(false)}
-        onClick={onClick}
-      >
-        {children}
-      </button>
-    );
-  }
-
   return (
     <div className="w-full min-h-screen relative text-white">
       {/* Stadium Background */}
@@ -169,7 +131,7 @@ const HomePage = () => {
           <div className="w-full text-center py-6 px-6">
             {/* Removed "HOME PAGE !" heading */}
             <p className="text-lg text-gray-300 max-w-2xl mx-auto">
-              Welcome to ZEMO Sports Live - Your ultimate destination for sports tournaments and live action
+              Welcome to ZEMO Sports Fixture Generator - Your Ultimate Destination for Sport Fixture Creation !
             </p>
           </div>
           {/* Sports Images Carousel */}
@@ -238,31 +200,10 @@ const HomePage = () => {
             <AnimatedButton color="green" onClick={() => navigate('/create-tournament')}>
               CREATE TOURNAMENT
             </AnimatedButton>
-            <AnimatedButton color="blue" onClick={() => navigate('/existing-tournaments')}>
+            <AnimatedButton color="blue" onClick={() => navigate('/my-tournaments')}>
               MY TOURNAMENTS
             </AnimatedButton>
-          </div>
-          {/* Spacer to push stats section just a little below the fold */}
-          <div className="h-[32px] md:h-[48px] lg:h-[64px]" />
-          {/* Stats Section */}
-          <div className="w-full bg-gradient-to-r from-gray-900/50 to-black/50 backdrop-blur-sm py-8 mb-8">
-            <div className="w-full px-4 lg:px-8">
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <div className="text-center">
-                  <div className="text-4xl lg:text-5xl font-bold text-green-400 mb-2">500+</div>
-                  <div className="text-gray-300 text-lg">Active Tournaments</div>
-                </div>
-                <div className="text-center">
-                  <div className="text-4xl lg:text-5xl font-bold text-blue-400 mb-2">10K+</div>
-                  <div className="text-gray-300 text-lg">Registered Players</div>
-                </div>
-                <div className="text-center">
-                  <div className="text-4xl lg:text-5xl font-bold text-purple-400 mb-2">50+</div>
-                  <div className="text-gray-300 text-lg">Sports Categories</div>
-                </div>
-              </div>
-            </div>
-          </div>
+          </div>          
           {/* Bottom spacing to ensure footer doesn't overlap */}
           <div className="h-8"></div>
         </main>
