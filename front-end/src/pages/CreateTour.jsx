@@ -85,6 +85,9 @@ const CreateTour = () => {
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const [selectedSports, setSelectedSports] = useState([]);
   const [tournamentName, setTournamentName] = useState(""); // add state for tournament name
+  const [imagePreview, setImagePreview] = useState(null);
+  const [imageFile, setImageFile] = useState(null);
+  const fileInputRef = useRef();
   const dropdownRef = useRef(null);
   const navigate = useNavigate();
   const location = useLocation();
@@ -154,7 +157,7 @@ const CreateTour = () => {
           <div className="w-full max-w-2xl mx-auto mt-10 mb-10 px-4">
             <div
               className={`bg-black/60 rounded-2xl shadow-2xl border border-gray-700/50 p-8 transition-all duration-300
-                ${dropdownOpen ? 'min-h-[48rem] md:min-h-[38rem]' : 'min-h-[24rem]'}
+                ${dropdownOpen ? 'min-h-[38rem] md:min-h-[50rem]' : 'min-h-[24rem]'}
               `}
               style={{ marginTop: dropdownOpen ? '2.5rem' : undefined }} // Add extra margin when dropdown is open
             >
@@ -169,6 +172,53 @@ const CreateTour = () => {
                   value={tournamentName}
                   onChange={e => setTournamentName(e.target.value)}
                 />
+              </div>
+              {/* Tournament Image Upload */}
+              <div className="mb-6">
+                <label className="block text-lg font-semibold mb-2">Add Tournament Image <span className="text-gray-400 text-sm">(optional, JPG/PNG)</span></label>
+                <div
+                  className={`flex flex-col items-center justify-center border-2 border-dashed rounded-xl transition-colors duration-200 ${imagePreview ? 'border-green-400 bg-green-900/10' : 'border-gray-500 bg-gray-800/40'} hover:border-green-400 cursor-pointer py-8 px-4 relative`}
+                  onClick={() => fileInputRef.current && fileInputRef.current.click()}
+                  onKeyDown={e => { if (e.key === 'Enter') fileInputRef.current && fileInputRef.current.click(); }}
+                  tabIndex={0}
+                  role="button"
+                  style={{ outline: 'none' }}
+                >
+                  {!imagePreview ? (
+                    <>
+                      <svg xmlns="http://www.w3.org/2000/svg" className="h-10 w-10 text-green-400 mb-2" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 16V4a1 1 0 011-1h8a1 1 0 011 1v12m-4 4h-4a1 1 0 01-1-1v-4h6v4a1 1 0 01-1 1z" /></svg>
+                      <span className="text-gray-300">Click to upload image</span>
+                      <input
+                        ref={fileInputRef}
+                        id="tournamentImage"
+                        type="file"
+                        accept="image/*"
+                        className="hidden"
+                        onChange={e => {
+                          const file = e.target.files[0];
+                          if (file) {
+                            setImageFile(file);
+                            const reader = new FileReader();
+                            reader.onloadend = () => setImagePreview(reader.result);
+                            reader.readAsDataURL(file);
+                          } else {
+                            setImageFile(null);
+                            setImagePreview(null);
+                          }
+                        }}
+                      />
+                    </>
+                  ) : (
+                    <div className="flex flex-col items-center w-full">
+                      <img src={imagePreview} alt="Tournament Preview" className="max-h-48 rounded-lg border border-green-400 shadow mb-2" />
+                      <button
+                        type="button"
+                        className="mt-2 px-4 py-2 bg-red-500 hover:bg-red-600 text-white rounded-lg text-sm font-semibold shadow"
+                        onClick={e => { e.stopPropagation(); setImageFile(null); setImagePreview(null); }}
+                      >Remove Image</button>
+                    </div>
+                  )}
+                </div>
               </div>
               <div className="mb-2">
                 <label className="block text-sm text-gray-300 mb-2">
@@ -189,7 +239,7 @@ const CreateTour = () => {
                     <ChevronDown className="w-5 h-5 ml-2" />
                   </button>
                   {dropdownOpen && (
-                    <div className="absolute z-40 w-full mt-2 rounded-lg bg-gray-800/90 border border-gray-700 shadow-lg overflow-hidden custom-scrollbar"
+                    <div className="w-full mt-2 rounded-lg bg-gray-800/90 border border-gray-700 shadow-lg overflow-hidden custom-scrollbar"
                       style={{ maxHeight: '20rem', overflowY: 'auto' }}>
                       <div className="p-4 grid grid-cols-2 md:grid-cols-4 gap-4">
                         {sportsOptions.map((sport) => (
@@ -225,7 +275,7 @@ const CreateTour = () => {
                   )}
                 </div>
               </div>
-              <div className="flex justify-center mt-8">
+              <div className="flex justify-center mt-6">
                 <AnimatedButton color="green" onClick={handleCreateTournament} disabled={!tournamentName.trim()}>
                   NEXT
                 </AnimatedButton>

@@ -33,7 +33,7 @@ function App() {
           <Route path="/single-elimination" element={<SingleEliminationPage />} />
           <Route path="/profile" element={<Profile />} />
           <Route path="/my-tournaments" element={<MyTournaments />} />
-          <Route path="/tournaments/:tournamentId" element={<MultiSportsPage />} />
+          <Route path="/multi-sports/:tournamentId" element={<MultiSportsPage />} />
           <Route path="/about" element={<AboutUs />} />
           <Route path="/contact" element={<ContactUs />} />
           <Route path="/sports" element={<OurSports />} />

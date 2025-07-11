@@ -1,6 +1,6 @@
 import axios from 'axios';
 import React, { useState, useEffect } from 'react';
-import { Search, Filter, Calendar, Users, Trophy, MapPin, Eye, Star, ChevronDown, Award, Plus } from 'lucide-react';
+import { Search, Filter, Calendar, Users, Trophy, MapPin, Eye, Star, ChevronDown, Award, Plus, Edit } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import Navbar from '../components/Navbar';
 import Footer from '../components/Footer';
@@ -10,14 +10,10 @@ const MyTournaments = () => {
   const [tournaments, setTournaments] = useState([]);
   const [filteredTournaments, setFilteredTournaments] = useState([]);
   const [searchTerm, setSearchTerm] = useState('');
-  const [selectedStatus, setSelectedStatus] = useState('All');
-  const [selectedAgeGroup, setSelectedAgeGroup] = useState('All');
+  const [loading, setLoading] = useState(true);
   const [sortBy, setSortBy] = useState('date');
   const [showFilters, setShowFilters] = useState(false);
   const navigate = useNavigate();
-
-  const statuses = ['All', 'Registration Open', 'Registration Closed', 'Ongoing', 'Completed'];
-  const ageGroups = ['All', 'Under 18', 'Under 21', 'Senior', 'Open', 'Corporate', '18-25'];
 
   // Fetch tournaments from backend
   useEffect(() => {
@@ -25,9 +21,11 @@ const MyTournaments = () => {
       .then(res => {
         setTournaments(res.data);
         setFilteredTournaments(res.data);
+        setLoading(false);
       })
       .catch(err => {
         console.error('Error fetching tournaments:', err);
+        setLoading(false);
       });
   }, []);
 
@@ -39,22 +37,11 @@ const MyTournaments = () => {
     if (searchTerm) {
       filtered = filtered.filter(tournament =>
         tournament.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        tournament.organizer.toLowerCase().includes(searchTerm.toLowerCase()) ||
         tournament.location.toLowerCase().includes(searchTerm.toLowerCase())
       );
     }
 
-    // Status filter
-    if (selectedStatus !== 'All') {
-      filtered = filtered.filter(tournament => tournament.status === selectedStatus);
-    }
-
-    // Age Group filter
-    if (selectedAgeGroup !== 'All') {
-      filtered = filtered.filter(tournament => tournament.ageGroup === selectedAgeGroup);
-    }
-
-    // Sort
+    // Sort by selected field
     filtered.sort((a, b) => {
       switch (sortBy) {
         case 'date':
@@ -63,22 +50,37 @@ const MyTournaments = () => {
           return a.name.localeCompare(b.name);
         case 'participants':
           return b.totalParticipants - a.totalParticipants;
-        case 'prize':
-          return parseInt(b.prize.replace(/[^0-9]/g, '')) - parseInt(a.prize.replace(/[^0-9]/g, ''));
         default:
           return 0;
       }
     });
 
-    setFilteredTournaments(filtered);
-  }, [searchTerm, selectedStatus, selectedAgeGroup, sortBy, tournaments]);
+    // Then sort by status: Ongoing > Upcoming > Completed
+    const statusOrder = { 'Ongoing': 0, 'Upcoming': 1, 'Completed': 2 };
+    filtered.sort((a, b) => {
+      const statusA = getStatus(a.startDate, a.endDate);
+      const statusB = getStatus(b.startDate, b.endDate);
+      return statusOrder[statusA] - statusOrder[statusB];
+    });
 
+    setFilteredTournaments(filtered);
+  }, [searchTerm, sortBy, tournaments]);
+
+  // Helper to calculate status
+  const getStatus = (startDate, endDate) => {
+    const now = new Date();
+    const start = new Date(startDate);
+    const end = new Date(endDate);
+    if (now < start) return 'Upcoming';
+    if (now > end) return 'Completed';
+    return 'Ongoing';
+  };
+
+  // Helper to get status color
   const getStatusColor = (status) => {
     switch (status) {
-      case 'Registration Open':
-        return 'bg-green-500';
-      case 'Registration Closed':
-        return 'bg-red-500';
+      case 'Upcoming':
+        return 'bg-blue-500';
       case 'Ongoing':
         return 'bg-yellow-500';
       case 'Completed':
@@ -94,10 +96,6 @@ const MyTournaments = () => {
       month: 'short',
       year: 'numeric'
     });
-  };
-
-  const handleViewTournament = (tournamentId) => {
-    navigate(`/tournaments/${tournamentId}`);
   };
 
   return (
@@ -122,12 +120,16 @@ const MyTournaments = () => {
               MY TOURNAMENTS
             </h1>
             <p className="text-lg text-gray-300 max-w-2xl mx-auto">
-              Explore exciting multi-sport tournaments organized by various federations and institutions
+              Explore your tournaments
             </p>
           </div>
 
           {/* If no tournaments at all, show empty state */}
-          {tournaments.length === 0 ? (
+          {loading ? (
+            <div className="flex flex-col items-center justify-center py-24">
+              <div className="text-2xl text-gray-300 mb-6 font-semibold">Loading tournaments...</div>
+            </div>
+          ) : tournaments.length === 0 ? (
             <div className="flex flex-col items-center justify-center py-24">
               <div className="text-2xl text-gray-300 mb-6 font-semibold">No tournaments created yet!</div>
               <AnimatedButton color="green" onClick={() => navigate('/create-tournament')}>
@@ -136,125 +138,52 @@ const MyTournaments = () => {
             </div>
           ) : (
             <>
-              {/* Search and Filter Section */}
-              <div className="bg-black/30 backdrop-blur-sm rounded-xl p-6 mb-8">
-                <div className="flex flex-col lg:flex-row gap-4 items-center lg:items-stretch">
-                  {/* Search Bar */}
-                  <div className="relative flex-1 max-w-md">
-                    <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" size={20} />
-                    <input
-                      type="text"
-                      placeholder="Search tournaments..."
-                      className="w-full pl-10 pr-4 py-3 bg-gray-800/50 border border-gray-600 rounded-lg text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                      value={searchTerm}
-                      onChange={(e) => setSearchTerm(e.target.value)}
-                    />
-                  </div>
-
-                  {/* Filter Toggle */}
-                  <button
-                    onClick={() => setShowFilters(!showFilters)}
-                    className="flex items-center gap-2 px-4 py-3 bg-gray-800/50 border border-gray-600 rounded-lg hover:bg-gray-700/50 transition-colors"
-                  >
-                    <Filter size={20} />
-                    Filters
-                    <ChevronDown className={`transform transition-transform ${showFilters ? 'rotate-180' : ''}`} size={16} />
-                  </button>
-
-                  {/* Sort Dropdown */}
-                  <select
-                    value={sortBy}
-                    onChange={(e) => setSortBy(e.target.value)}
-                    className="px-4 py-3 bg-gray-800/50 border border-gray-600 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
-                  >
-                    <option value="date">Sort by Date</option>
-                    <option value="name">Sort by Name</option>
-                    <option value="participants">Sort by Participants</option>
-                    <option value="prize">Sort by Prize</option>
-                  </select>
-
-                  {/* Add Tournament Button (Animated, right aligned) */}
-                  <div className="flex-1 flex justify-end">
-                    <AnimatedButton
-                      color="green"
-                      onClick={() => navigate('/create-tournament')}
-                    >
-                      Add Tournament
-                    </AnimatedButton>
-                  </div>
+              {/* Search and Sort Section */}
+              <div className="w-full flex justify-center mb-8">
+                <div className="relative flex-1 max-w-2xl">
+                  <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" size={20} />
+                  <input
+                    type="text"
+                    placeholder="Search tournaments..."
+                    className="w-full pl-10 pr-4 py-3 bg-gray-800/50 border border-gray-600 rounded-lg text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    value={searchTerm}
+                    onChange={(e) => setSearchTerm(e.target.value)}
+                  />
                 </div>
-
-                {/* Filter Options */}
-                {showFilters && (
-                  <div className="mt-6 grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <div>
-                      <label className="block text-sm font-medium mb-2">Status</label>
-                      <select
-                        value={selectedStatus}
-                        onChange={(e) => setSelectedStatus(e.target.value)}
-                        className="w-full px-4 py-3 bg-gray-800/50 border border-gray-600 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
-                      >
-                        {statuses.map(status => (
-                          <option key={status} value={status}>{status}</option>
-                        ))}
-                      </select>
-                    </div>
-                    <div>
-                      <label className="block text-sm font-medium mb-2">Age Group</label>
-                      <select
-                        value={selectedAgeGroup}
-                        onChange={(e) => setSelectedAgeGroup(e.target.value)}
-                        className="w-full px-4 py-3 bg-gray-800/50 border border-gray-600 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
-                      >
-                        {ageGroups.map(ageGroup => (
-                          <option key={ageGroup} value={ageGroup}>{ageGroup}</option>
-                        ))}
-                      </select>
-                    </div>
-                  </div>
-                )}
               </div>
 
               {/* Tournament Grid */}
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                 {filteredTournaments.map(tournament => (
                   <div
-                    key={tournament.id}
-                    className="bg-black/30 backdrop-blur-sm rounded-xl overflow-hidden hover:bg-black/40 transition-all duration-300 group shadow-xl hover:shadow-2xl transform hover:-translate-y-1"
+                    key={tournament._id}
+                    className="bg-black/30 backdrop-blur-sm rounded-xl overflow-hidden hover:bg-black/40 transition-all duration-300 group shadow-xl hover:shadow-2xl transform hover:-translate-y-1 flex flex-col min-h-[420px]"
                   >
                     {/* Tournament Image */}
                     <div className="relative h-48 overflow-hidden">
-                      <div
-                        className="absolute inset-0 bg-cover bg-center transition-transform duration-700 group-hover:scale-110"
-                        style={{ backgroundImage: `url(${tournament.image})` }}
+                      <img
+                        src={tournament.image}
+                        alt={tournament.name}
+                        className="w-full h-full object-cover object-center"
                       />
-                      <div className={`absolute inset-0 bg-gradient-to-br ${tournament.gradient} opacity-80`} />
-                      
-                      {/* Featured Badge */}
-                      {tournament.featured && (
-                        <div className="absolute top-4 left-4 bg-yellow-500 text-black px-3 py-1 rounded-full text-sm font-bold flex items-center gap-1">
-                          <Star size={14} />
-                          Featured
-                        </div>
-                      )}
-                      
                       {/* Status Badge */}
-                      <div className={`absolute top-4 right-4 ${getStatusColor(tournament.status)} text-white px-3 py-1 rounded-full text-sm font-bold`}>
-                        {tournament.status}
+                      <div className={`absolute top-4 left-4 ${getStatusColor(getStatus(tournament.startDate, tournament.endDate))} text-white px-3 py-1 rounded-full text-sm font-bold shadow`}>
+                        {getStatus(tournament.startDate, tournament.endDate)}
                       </div>
-
-                      {/* Sports Count */}
-                      <div className="absolute bottom-4 left-4 bg-black/60 backdrop-blur-sm text-white px-3 py-1 rounded-full text-sm font-bold">
-                        {tournament.totalSports} Sports
-                      </div>
+                      {/* Edit Button */}
+                      <button
+                        className="absolute top-4 right-4 bg-gray-800/70 hover:bg-gray-700 text-white p-2 rounded-full shadow transition-colors"
+                        onClick={() => {}}
+                        title="Edit Tournament"
+                      >
+                        <Edit size={18} />
+                      </button>
                     </div>
-
                     {/* Tournament Details */}
-                    <div className="p-6">
+                    <div className="p-6 flex flex-col flex-1">
                       <h3 className="text-xl font-bold mb-2 text-white group-hover:text-green-400 transition-colors">
                         {tournament.name}
                       </h3>
-                      
                       <div className="space-y-2 text-gray-300 text-sm mb-4">
                         <div className="flex items-center gap-2">
                           <Calendar size={16} className="text-blue-400" />
@@ -266,45 +195,17 @@ const MyTournaments = () => {
                         </div>
                         <div className="flex items-center gap-2">
                           <Users size={16} className="text-purple-400" />
-                          <span>{tournament.totalParticipants.toLocaleString()} participants</span>
+                          <span>{tournament.totalParticipants?.toLocaleString()} participants</span>
                         </div>
                       </div>
-
-                      <p className="text-gray-400 text-sm mb-4">
-                        {tournament.description}
-                      </p>
-
-                      <div className="flex items-center justify-between mb-4">
-                        <div className="text-green-400 font-bold text-lg">
-                          Prize Pool: {tournament.prize}
-                        </div>
+                      <div className="mt-auto pt-4">
+                        <button
+                          className="w-full bg-blue-500 hover:bg-blue-600 text-white font-semibold py-3 rounded-full transition-colors text-center"
+                          onClick={() => navigate(`/multi-sports/${tournament._id}`)}
+                        >
+                          View Sports & Details
+                        </button>
                       </div>
-
-                      {/* Popular Sports Tags */}
-                      <div className="flex flex-wrap gap-1 mb-4">
-                        {tournament.sportsCategories.slice(0, 4).map((sport, index) => (
-                          <span
-                            key={index}
-                            className="bg-gray-700/50 text-gray-300 px-2 py-1 rounded text-xs"
-                          >
-                            {sport}
-                          </span>
-                        ))}
-                        {tournament.sportsCategories.length > 4 && (
-                          <span className="bg-gray-700/50 text-gray-300 px-2 py-1 rounded text-xs">
-                            +{tournament.sportsCategories.length - 4} more
-                          </span>
-                        )}
-                      </div>
-
-                      {/* Action Button */}
-                      <AnimatedButton
-                        color="blue"
-                        onClick={() => handleViewTournament(tournament.id)}
-                        className="w-full flex items-center justify-center gap-2"
-                      >
-                        View Sports & Details
-                      </AnimatedButton>
                     </div>
                   </div>
                 ))}
@@ -317,12 +218,10 @@ const MyTournaments = () => {
                   <button
                     onClick={() => {
                       setSearchTerm('');
-                      setSelectedStatus('All');
-                      setSelectedAgeGroup('All');
                     }}
                     className="bg-blue-500 hover:bg-blue-600 text-white px-6 py-3 rounded-lg transition-colors"
                   >
-                    Clear Filters
+                    Clear Search
                   </button>
                 </div>
               )}

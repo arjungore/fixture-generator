@@ -5,7 +5,7 @@ const Tournament = require('../models/Tournament');
 // Get all tournaments
 router.get('/', async (req, res) => {
   try {
-    const tournaments = await Tournament.find();
+    const tournaments = await Tournament.find({}, 'name totalParticipants startDate endDate location image status');
     res.json(tournaments);
   } catch (err) {
     res.status(500).json({ error: err.message });
