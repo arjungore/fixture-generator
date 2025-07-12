@@ -3,6 +3,7 @@ import { User, ChevronDown } from 'lucide-react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import Navbar from '../components/Navbar';
 import Footer from '../components/Footer';
+import BackArrow from '../components/BackArrow';
 
 // AnimatedButton component
 function AnimatedButton({ color, children, onClick, disabled }) {
@@ -152,6 +153,10 @@ const CreateTour = () => {
       <div className="relative z-10 w-full min-h-screen flex flex-col pt-16">
         {/* Header */}
         <Navbar />
+        {/* Back Arrow */}
+        <div className="absolute top-20 left-4 z-20">
+          <BackArrow onClick={() => navigate('/')} />
+        </div>
         {/* Main Content */}
         <main className="w-full flex-1 flex flex-col items-center justify-center">
           <div className="w-full max-w-2xl mx-auto mt-10 mb-10 px-4">

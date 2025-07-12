@@ -3,6 +3,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { ChevronDown, Download, Upload, CheckCircle, ChevronRight } from 'lucide-react';
 import Navbar from '../components/Navbar';
 import Footer from '../components/Footer';
+import BackArrow from '../components/BackArrow';
 
 // AnimatedButton component
 function AnimatedButton({ color, children, onClick, disabled }) {
@@ -29,7 +30,7 @@ function AnimatedButton({ color, children, onClick, disabled }) {
     <button
       className={
         (active && !disabled ? activeClass : normalClass) +
-        ' font-bold py-3 px-8 rounded-xl min-w-32 text-base transition-all duration-150'
+        ' font-bold py-3 px-8 rounded-xl w-56 text-base transition-all duration-150'
       }
       style={{ outline: active ? 'none' : undefined }}
       onMouseDown={() => !disabled && setActive(true)}
@@ -83,16 +84,33 @@ function ToggleSwitch({ value, onChange, leftLabel = 'No', rightLabel = 'Yes' })
 const UploadPlayers = () => {
   const location = useLocation();
   const navigate = useNavigate();
-  // We receive fixture data from previous page but don't need to use it directly
-  const { selectedSports = [], playerCount = 8 } = location.state || {};
-  
+  // Receive fixture data for all sports
+  const { selectedSports = [], fixtureData = {} } = location.state || {};
+
   const [currentSportIndex, setCurrentSportIndex] = useState(0);
   const [manualEntryOpen, setManualEntryOpen] = useState(false);
   const [uploadedFiles, setUploadedFiles] = useState({});
   const [useSeeds, setUseSeeds] = useState(false);
   const [useSpecialSeeding, setUseSpecialSeeding] = useState(false);
-  const [playerNames, setPlayerNames] = useState(Array(playerCount).fill(''));
 
+  // Get current sport and its participant count
+  const currentSport = selectedSports[currentSportIndex];
+  const participantCount = parseInt(fixtureData?.[currentSport]?.numberOfTeams) || 8;
+
+  // Player names state, dynamic to participantCount
+  const [playerNames, setPlayerNames] = useState(Array(participantCount).fill(''));
+
+  // Update playerNames array length when participantCount or sport changes
+  React.useEffect(() => {
+    setPlayerNames(prev => {
+      const newArr = Array(participantCount).fill('');
+      for (let i = 0; i < Math.min(prev.length, newArr.length); i++) {
+        newArr[i] = prev[i];
+      }
+      return newArr;
+    });
+  }, [participantCount, currentSport]);
+  
   // If no sports data passed, redirect back
   if (selectedSports.length === 0) {
     return (
@@ -110,7 +128,6 @@ const UploadPlayers = () => {
     );
   }
   
-  const currentSport = selectedSports[currentSportIndex];
   // Fixture data for the current sport is available if needed
   // const currentFixtureData = fixtureData[currentSport] || {};
   
@@ -152,11 +169,12 @@ const UploadPlayers = () => {
   };
   
   const handleGenerateDraw = () => {
+    // Get fixture type for current sport
+    const fixtureType = fixtureData?.[currentSport]?.fixtureType;
     // Check if seeding is required
     if (useSeeds || useSpecialSeeding) {
       // Get player names from manual entry or uploaded files
       const playersList = manualEntryOpen ? playerNames.filter(name => name.trim()) : [];
-      
       // Navigate to seeding page
       navigate('/seeding', { 
         state: { 
@@ -169,9 +187,20 @@ const UploadPlayers = () => {
       });
     } else {
       // Generate draw directly without seeding
-      alert('Generating tournament draw for all sports');
-      // Navigate to results/brackets page
-      // navigate('/tournament-brackets', { state: { ... } });
+      // Determine target page based on fixtureType
+      let target = '/group-results';
+      if (fixtureType === 'Single Elimination') target = '/single-elimination';
+      else if (fixtureType === 'Double Elimination') target = '/double-elimination';
+      else if (fixtureType === 'Round Robin') target = '/round-robin';
+      // You can add more mappings as needed
+      navigate(target, {
+        state: {
+          selectedSports,
+          currentSport,
+          playerNames: playerNames.filter(name => name.trim()),
+          fixtureType
+        }
+      });
     }
   };
   
@@ -196,6 +225,10 @@ const UploadPlayers = () => {
       <div className="relative z-10 w-full min-h-screen flex flex-col pt-16">
         {/* Header */}
         <Navbar />
+        {/* Back Arrow */}
+        <div className="absolute top-20 left-4 z-20">
+          <BackArrow onClick={() => navigate('/fixture-type')} />
+        </div>
 
         <div className="flex flex-1">
           {/* Sidebar - Sports List */}
@@ -361,9 +394,11 @@ const UploadPlayers = () => {
                 <AnimatedButton
                   color="green"
                   onClick={handleGenerateDraw}
-                  disabled={selectedSports.length > 0 && Object.keys(uploadedFiles).length !== selectedSports.length}
+                  disabled={
+                    !uploadedFiles[currentSport] && playerNames.filter(name => name.trim()).length < 2
+                  }
                 >
-                  <span className="text-lg">GENERATE DRAW</span>
+                  <span className="text-lg">{useSeeds || useSpecialSeeding ? 'NEXT' : 'GENERATE DRAW'}</span>
                 </AnimatedButton>
               </div>
             </div>

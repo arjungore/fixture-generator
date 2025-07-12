@@ -4,6 +4,7 @@ import { Search, ArrowLeft, Info } from 'lucide-react';
 import Navbar from '../components/Navbar';
 import Footer from '../components/Footer';
 import SeedingInfoModal from '../components/SeedingInfoModal';
+import BackArrow from '../components/BackArrow';
 
 // AnimatedButton component
 function AnimatedButton({ color, children, onClick, disabled }) {
@@ -239,19 +240,17 @@ const SeedingPage = () => {
       
       <div className="relative z-10 w-full flex flex-col">
         <Navbar />
+        {/* Back Arrow */}
+        <div className="absolute top-20 left-4 z-20">
+          <BackArrow onClick={() => navigate('/upload-players')} />
+        </div>
 
         {/* Main Content */}
         <main className="flex-1 p-4 pb-20">
           <div className="max-w-[1920px] mx-auto">
             {/* Page Header */}
             <div className="flex items-center justify-between mb-8">
-              <button
-                onClick={handleBack}
-                className="flex items-center text-gray-300 hover:text-white transition-colors"
-              >
-                <ArrowLeft size={20} className="mr-2" />
-                Back to Player Upload
-              </button>
+              {/* Removed Back to Player Upload button */}
             </div>
 
             <div className="text-center mb-8">

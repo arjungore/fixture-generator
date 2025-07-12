@@ -3,6 +3,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { Share2, Download } from 'lucide-react';
 import Navbar from '../components/Navbar';
 import ShareModal from '../components/ShareModal';
+import BackArrow from '../components/BackArrow';
 import html2canvas from 'html2canvas';
 import jsPDF from 'jspdf';
 import {
@@ -263,6 +264,10 @@ const SingleEliminationPage = () => {
   return (
     <div className="min-h-screen bg-gray-100">
       <Navbar />
+      {/* Back Arrow */}
+      <div className="absolute top-20 left-4 z-20">
+        <BackArrow onClick={() => navigate('/seeding')} />
+      </div>
       <div className="container mx-auto px-4 py-8">
         <div ref={contentRef} className="pt-20">
           {/* Tournament Info Section */}

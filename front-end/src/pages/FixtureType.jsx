@@ -3,6 +3,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { ChevronDown } from 'lucide-react';
 import Navbar from '../components/Navbar';
 import Footer from '../components/Footer';
+import BackArrow from '../components/BackArrow';
 
 // AnimatedButton component
 function AnimatedButton({ color, children, onClick, disabled }) {
@@ -59,15 +60,15 @@ const FixtureType = () => {
     numberOfTeams: '',
     matchType: ''
   });
+  const [numTeamsError, setNumTeamsError] = useState('');
 
   const currentSport = selectedSports[currentSportIndex] || 'No Sport Selected';
 
   const fixtureTypes = [
-    'Round Robin',
     'Single Elimination',
     'Double Elimination',
-    'Swiss System',
-    'League Format'
+    'Round Robin',
+    'Group + Knockout'
   ];
 
   const matchTypes = [
@@ -83,6 +84,13 @@ const FixtureType = () => {
       ...prev,
       [field]: value
     }));
+    if (field === 'numberOfTeams') {
+      if (!value || parseInt(value) < 2) {
+        setNumTeamsError('At least 2 participants are required.');
+      } else {
+        setNumTeamsError('');
+      }
+    }
   };
 
   const handleNext = () => {
@@ -132,7 +140,7 @@ const FixtureType = () => {
     });
   };
 
-  const isFormValid = formData.fixtureType && formData.numberOfTeams && formData.matchType;
+  const isFormValid = formData.fixtureType && formData.numberOfTeams && formData.matchType && !numTeamsError;
   const isLastSport = currentSportIndex === selectedSports.length - 1;
 
   // Add a mapping for sport logos
@@ -176,6 +184,10 @@ const FixtureType = () => {
       <div className="relative z-10 w-full min-h-screen flex flex-col pt-16">
         {/* Header */}
         <Navbar />
+        {/* Back Arrow */}
+        <div className="absolute top-20 left-4 z-20">
+          <BackArrow onClick={() => navigate('/create-tournament')} />
+        </div>
 
         <div className="flex flex-1">
           {/* Sidebar - Sports List */}
@@ -260,6 +272,9 @@ const FixtureType = () => {
                     className="w-full px-4 py-3 rounded-lg bg-gray-800/80 border border-gray-600 text-white focus:outline-none focus:ring-2 focus:ring-green-400 transition"
                     min="2"
                   />
+                  {numTeamsError && (
+                    <div className="text-red-400 text-sm mt-2">{numTeamsError}</div>
+                  )}
                 </div>
 
                 {/* Match Type */}
@@ -289,7 +304,7 @@ const FixtureType = () => {
                     onClick={handleNext}
                     disabled={!isFormValid}
                   >
-                    {isLastSport ? 'FINISH SETUP' : 'NEXT'}
+                    NEXT
                   </AnimatedButton>
                 </div>
               </div>

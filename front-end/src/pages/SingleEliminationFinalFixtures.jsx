@@ -3,6 +3,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { Calendar, Clock, Trophy, ArrowLeft, Shield } from 'lucide-react';
 import Navbar from '../components/Navbar';
 import Footer from '../components/Footer';
+import BackArrow from '../components/BackArrow';
 
 const MatchCard = ({ match, onUpdateResult }) => {
   const [selectedWinner, setSelectedWinner] = useState(match.winner || null);
@@ -132,18 +133,15 @@ const SingleEliminationFinalFixtures = () => {
   return (
     <div className="min-h-screen bg-gray-100">
       <Navbar />
+      {/* Back Arrow */}
+      <div className="absolute top-20 left-4 z-20">
+        <BackArrow onClick={() => navigate('/single-elimination')} />
+      </div>
       
       <main className="container mx-auto px-4 py-8">
         {/* Header Section */}
         <div className="mb-8">
-          <button
-            onClick={handleBack}
-            className="flex items-center gap-2 text-gray-600 hover:text-gray-900 mb-4"
-          >
-            <ArrowLeft size={20} />
-            <span>Back to Tournament</span>
-          </button>
-          
+          {/* Removed Back to Tournament button */}
           <div className="bg-white rounded-lg shadow-lg p-6">
             <h1 className="text-3xl font-bold text-gray-900 mb-2">
               {tournamentName}

@@ -18,6 +18,8 @@ import SingleEliminationPage from './pages/SingleEliminationPage';
 import GroupResults from './pages/GroupResults';
 import FinalFixtures from './pages/FinalFixtures';
 import SingleEliminationFinalFixtures from './pages/SingleEliminationFinalFixtures';
+import DoubleEliminationPage from './pages/DoubleEliminationPage';
+import RoundRobinPage from './pages/RoundRobinPage';
 
 function App() {
   return (
@@ -41,6 +43,8 @@ function App() {
           <Route path="/group-results" element={<GroupResults />} />
           <Route path="/final-fixtures" element={<FinalFixtures />} />
           <Route path="/single-elimination-finals" element={<SingleEliminationFinalFixtures />} />
+          <Route path="/double-elimination" element={<DoubleEliminationPage />} />
+          <Route path="/round-robin" element={<RoundRobinPage />} />
         </Routes>
       </Router>
     </ProfileProvider>

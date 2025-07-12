@@ -3,6 +3,7 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { ArrowLeft, Calendar, MapPin, Users, Trophy } from 'lucide-react';
 import Navbar from '../components/Navbar';
 import Footer from '../components/Footer';
+import BackArrow from '../components/BackArrow';
 
 function AnimatedButton({ color, children, onClick, className }) {
   const [active, setActive] = React.useState(false);
@@ -102,22 +103,21 @@ const MultiSportsPage = () => {
       <div className="min-h-screen w-full flex items-center justify-center text-white">
         <div>
           <h2 className="text-2xl font-bold mb-4">Tournament Not Found</h2>
-          <button onClick={() => navigate('/my-tournaments')} className="bg-blue-500 px-6 py-3 rounded-lg text-white">Back to My Tournaments</button>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="w-full min-h-screen relative text-white">
+    <div className="w-full min-h-screen flex flex-col relative text-white">
       <div className="fixed inset-0 bg-cover bg-center bg-no-repeat" style={{ backgroundImage: `linear-gradient(rgba(0,0,0,0.7), rgba(0,0,0,0.8)), url('https://images.unsplash.com/photo-1459865264687-595d652de67e?w=1920&h=1080&fit=crop')` }} />
-      <div className="relative z-10 w-full min-h-screen flex flex-col">
+      <div className="relative z-10 w-full flex-1 flex flex-col min-h-screen">
         <Navbar />
+        {/* Back Arrow */}
+        <div className="absolute top-20 left-4 z-20">
+          <BackArrow onClick={() => navigate('/my-tournaments')} />
+        </div>
         <div className="max-w-4xl mx-auto px-4 pt-12 pb-4 text-center">
-          <button onClick={() => navigate('/my-tournaments')} className="flex items-center text-white hover:text-blue-200 transition-colors mb-4 mx-auto">
-            <ArrowLeft className="w-5 h-5 mr-2" />
-            Back to My Tournaments
-          </button>
           <h1 className="text-4xl md:text-5xl font-bold mb-2">{tournament.name}</h1>
           {/* Tournament Image Below Title */}
           <div className="flex justify-center mb-6">
@@ -143,11 +143,14 @@ const MultiSportsPage = () => {
           </div>
         </div>
         {/* Placeholder for sports section */}
-        <div className="max-w-4xl mx-auto px-4 pb-16 text-center">
+        <div className="max-w-4xl mx-auto px-4 pb-16 text-center flex-1">
           <h2 className="text-2xl font-semibold text-gray-200 mb-4">Sports for this tournament will appear here.</h2>
           <p className="text-gray-400">(No sports data available yet.)</p>
         </div>
-        <Footer />
+        {/* Sticky Footer */}
+        <div className="mt-auto w-full">
+          <Footer />
+        </div>
       </div>
     </div>
   );

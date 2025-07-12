@@ -3,6 +3,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { Calendar, Clock, Edit3, Settings, ArrowLeft, Shield, Trophy, X } from 'lucide-react';
 import Navbar from '../components/Navbar';
 import Footer from '../components/Footer';
+import BackArrow from '../components/BackArrow';
 
 // AnimatedButton component
 function AnimatedButton({ color, children, onClick, disabled }) {
@@ -64,7 +65,7 @@ const matchRounds = {
 };
 
 // FixtureCard component
-function FixtureCard({ fixture, index, onUpdateResult, onEditFixture }) {
+function FixtureCard({ fixture, index, onUpdateResult, onEditFixture, fixturesLength }) {
   const team1Color = groupColors[index % groupColors.length];
   const team2Color = groupColors[(index + 1) % groupColors.length];
   const [showResultModal, setShowResultModal] = useState(false);
@@ -230,7 +231,7 @@ function FixtureCard({ fixture, index, onUpdateResult, onEditFixture }) {
       <div className="flex justify-center items-center pt-3 border-t border-gray-700/50">
         <div className="bg-gray-800/50 rounded-lg px-4 py-1">
           <span className="text-gray-300 text-xs font-medium">
-            Match #{fixture.id} • {matchRounds[fixtures.length] || 'Round of ' + fixtures.length}
+            Match #{fixture.id} • {matchRounds[fixturesLength] || 'Round of ' + fixturesLength}
           </span>
         </div>
       </div>
@@ -312,6 +313,10 @@ const FinalFixtures = () => {
   return (
     <div className="min-h-screen bg-gray-900">
       <Navbar />
+      {/* Back Arrow */}
+      <div className="absolute top-20 left-4 z-20">
+        <BackArrow onClick={() => navigate(-1)} />
+      </div>
       <div className="container mx-auto px-4 py-8">
         {/* Tournament Info */}
         <div className="flex items-center justify-between mb-8">
@@ -339,6 +344,7 @@ const FinalFixtures = () => {
               index={index}
               onUpdateResult={handleUpdateResult}
               onEditFixture={handleEditFixture}
+              fixturesLength={fixtures.length}
             />
           ))}
         </div>
