@@ -17,6 +17,7 @@ import {
   useDroppable,
 } from '@dnd-kit/core';
 import { motion, AnimatePresence } from 'framer-motion';
+import axios from 'axios'; // Add this import
 
 const DraggableParticipant = ({ participant, id, isDragging, justSwapped }) => {
   const { attributes, listeners, setNodeRef, transform } = useDraggable({
@@ -149,6 +150,7 @@ const SingleEliminationPage = () => {
       { title: 'Final', participants: [{ name: 'Winner of match 13' }, { name: 'Winner of match 14' }] }
     ]
   });
+  const [loading, setLoading] = useState(true);
 
   const sensors = useSensors(
     useSensor(MouseSensor, {
@@ -173,6 +175,27 @@ const SingleEliminationPage = () => {
     seeds = "No",
     players = []
   } = location.state || {};
+
+  // Fetch fixture from backend on mount or when players/seeds change
+  React.useEffect(() => {
+    async function fetchFixture() {
+      setLoading(true);
+      try {
+        const res = await axios.post('/api/generate-fixture', {
+          players,
+          numberOfPlayers,
+          seeds,
+          fixtureType
+        });
+        setMatches(res.data.matches); // The backend should return the fixture in the same structure
+      } catch (err) {
+        // Handle error (show message, fallback, etc.)
+        console.error('Failed to fetch fixture', err);
+      }
+      setLoading(false);
+    }
+    fetchFixture();
+  }, [players, numberOfPlayers, seeds, fixtureType]);
 
   const handleDragStart = (event) => {
     const { active } = event;
@@ -241,7 +264,7 @@ const SingleEliminationPage = () => {
     <div className="min-h-screen bg-gray-100">
       <Navbar />
       <div className="container mx-auto px-4 py-8">
-        <div ref={contentRef} className="pt-20"> {/* Added padding-top here */}
+        <div ref={contentRef} className="pt-20">
           {/* Tournament Info Section */}
           <div className="bg-white rounded-lg shadow-md p-6 mb-8">
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
@@ -305,11 +328,11 @@ const SingleEliminationPage = () => {
               {/* Round Headers */}
               <div className="grid grid-cols-4 gap-8 mb-8 rounded-t-2xl" style={{ background: '#95C11F' }}>
                 <div className="text-white py-2 px-4 rounded-lg text-center font-semibold bg-transparent">Round 1</div>
-                <div className="text-white py-2 px-4 rounded-lg text-center font-semibold bg-transparent">Round 2</div>
-                <div className="text-white py-2 px-4 rounded-lg text-center font-semibold bg-transparent">Semi - final</div>
-                <div className="text-white py-2 px-4 rounded-lg text-center font-semibold bg-transparent">Final</div>
+                <div className="text-white py-2 px-4 rounded-lg text-center font-semibold bg-transparent">Quarter Finals</div>
+                <div className="text-white py-2 px-4 rounded-lg text-center font-semibold bg-transparent">Semi Finals</div>
+                <div className="text-white py-2 px-4 rounded-lg text-center font-semibold bg-transparent">Finals</div>
               </div>
-              <div className="flex justify-between items-start gap-8 p-8">
+              <div className="flex justify-between items-start gap-8 p-8 relative">
                 {/* Round of 16 */}
                 <div className="flex flex-col justify-between h-[1200px] bg-white/80 rounded-l-2xl border-r-2 border-gray-200">
                   <AnimatePresence>
@@ -346,13 +369,22 @@ const SingleEliminationPage = () => {
                         >
                           <div className="relative">
                             {/* Left connecting lines */}
-                            <div className="absolute left-[-20px] w-[20px]" style={{
+                            <div className="absolute left-[-40px] w-[40px]" style={{
                               top: '50%',
                               transform: 'translateY(-50%)',
                               height: '150px',
                               borderTop: '2px solid #95C11F',
                               borderBottom: '2px solid #95C11F',
                               borderLeft: '2px solid #95C11F'
+                            }} />
+                            {/* Vertical lines to previous matches */}
+                            <div className="absolute left-[-40px] w-[2px] bg-[#95C11F]" style={{
+                              top: '-75px',
+                              height: '75px'
+                            }} />
+                            <div className="absolute left-[-40px] w-[2px] bg-[#95C11F]" style={{
+                              bottom: '-75px',
+                              height: '75px'
                             }} />
                             <MatchBox
                               match={match}
@@ -381,13 +413,22 @@ const SingleEliminationPage = () => {
                         >
                           <div className="relative">
                             {/* Left connecting lines */}
-                            <div className="absolute left-[-20px] w-[20px]" style={{
+                            <div className="absolute left-[-40px] w-[40px]" style={{
                               top: '50%',
                               transform: 'translateY(-50%)',
                               height: '300px',
                               borderTop: '2px solid #95C11F',
                               borderBottom: '2px solid #95C11F',
                               borderLeft: '2px solid #95C11F'
+                            }} />
+                            {/* Vertical lines to previous matches */}
+                            <div className="absolute left-[-40px] w-[2px] bg-[#95C11F]" style={{
+                              top: '-150px',
+                              height: '150px'
+                            }} />
+                            <div className="absolute left-[-40px] w-[2px] bg-[#95C11F]" style={{
+                              bottom: '-150px',
+                              height: '150px'
                             }} />
                             <MatchBox
                               match={match}
@@ -416,13 +457,22 @@ const SingleEliminationPage = () => {
                         >
                           <div className="relative">
                             {/* Left connecting lines */}
-                            <div className="absolute left-[-20px] w-[20px]" style={{
+                            <div className="absolute left-[-40px] w-[40px]" style={{
                               top: '50%',
                               transform: 'translateY(-50%)',
                               height: '600px',
                               borderTop: '2px solid #95C11F',
                               borderBottom: '2px solid #95C11F',
                               borderLeft: '2px solid #95C11F'
+                            }} />
+                            {/* Vertical lines to previous matches */}
+                            <div className="absolute left-[-40px] w-[2px] bg-[#95C11F]" style={{
+                              top: '-300px',
+                              height: '300px'
+                            }} />
+                            <div className="absolute left-[-40px] w-[2px] bg-[#95C11F]" style={{
+                              bottom: '-300px',
+                              height: '300px'
                             }} />
                             <MatchBox
                               match={match}
@@ -464,8 +514,56 @@ const SingleEliminationPage = () => {
             <button
               className="px-8 py-3 bg-[#95C11F] text-white rounded-lg font-semibold hover:bg-[#86ae1b] transition-colors"
               onClick={() => {
-                // Add your confirm logic here if needed
-                alert('Fixture confirmed!');
+                // Convert matches data to final fixtures format
+                const allMatches = [
+                  ...matches.round1.map((match, i) => ({
+                    id: i + 1,
+                    team1: match.participants[0].name,
+                    team2: match.participants[1].name,
+                    date: new Date(Date.now() + (i * 24 * 60 * 60 * 1000)).toISOString().split('T')[0], // Start from today, one match per day
+                    time: '14:00',
+                    result: 'TBD'
+                  })),
+                  ...matches.round2.map((match, i) => ({
+                    id: matches.round1.length + i + 1,
+                    team1: match.participants[0].name,
+                    team2: match.participants[1].name,
+                    date: new Date(Date.now() + ((matches.round1.length + i) * 24 * 60 * 60 * 1000)).toISOString().split('T')[0],
+                    time: '16:30',
+                    result: 'TBD'
+                  })),
+                  ...matches.semifinals.map((match, i) => ({
+                    id: matches.round1.length + matches.round2.length + i + 1,
+                    team1: match.participants[0].name,
+                    team2: match.participants[1].name,
+                    date: new Date(Date.now() + ((matches.round1.length + matches.round2.length + i) * 24 * 60 * 60 * 1000)).toISOString().split('T')[0],
+                    time: '19:00',
+                    result: 'TBD'
+                  })),
+                  ...matches.final.map((match, i) => ({
+                    id: matches.round1.length + matches.round2.length + matches.semifinals.length + i + 1,
+                    team1: match.participants[0].name,
+                    team2: match.participants[1].name,
+                    date: new Date(Date.now() + ((matches.round1.length + matches.round2.length + matches.semifinals.length + i) * 24 * 60 * 60 * 1000)).toISOString().split('T')[0],
+                    time: '20:00',
+                    result: 'TBD'
+                  }))
+                ];
+
+                // Navigate to single elimination finals page with the tournament data
+                navigate('/single-elimination-finals', {
+                  state: {
+                    tournamentName,
+                    currentSport: sport,
+                    matches: allMatches.map(match => ({
+                      ...match,
+                      round: match.id <= matches.round1.length ? 'Round 1' :
+                             match.id <= matches.round1.length + matches.round2.length ? 'Quarter Finals' :
+                             match.id <= matches.round1.length + matches.round2.length + matches.semifinals.length ? 'Semi Finals' :
+                             'Finals'
+                    }))
+                  }
+                });
               }}
             >
               CONFIRM FIXTURE

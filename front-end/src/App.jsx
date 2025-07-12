@@ -17,6 +17,7 @@ import OurSports from './pages/OurSports';
 import SingleEliminationPage from './pages/SingleEliminationPage';
 import GroupResults from './pages/GroupResults';
 import FinalFixtures from './pages/FinalFixtures';
+import SingleEliminationFinalFixtures from './pages/SingleEliminationFinalFixtures';
 
 function App() {
   return (
@@ -39,6 +40,7 @@ function App() {
           <Route path="/sports" element={<OurSports />} />
           <Route path="/group-results" element={<GroupResults />} />
           <Route path="/final-fixtures" element={<FinalFixtures />} />
+          <Route path="/single-elimination-finals" element={<SingleEliminationFinalFixtures />} />
         </Routes>
       </Router>
     </ProfileProvider>
