@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { Search, ArrowLeft, Info } from 'lucide-react';
 import Navbar from '../components/Navbar';
@@ -74,39 +74,112 @@ function PlayerCard({ player, index, onDragStart, isDragging, column }) {
 }
 
 // DropZone component
-const DropZone = ({ title, players, onDrop, onDragOver, column, searchTerm, multiRow }) => {
+const DropZone = ({ slots, onDrop, onDragOver, type }) => {
+  // Set column border only, no background
+  let columnBorder = 'border-gray-600';
+  if (type === 'seeding') {
+    columnBorder = 'border-yellow-400';
+  } else if (type === 'special') {
+    columnBorder = 'border-purple-500';
+  }
+
+  // Track drag-over state for slots
+  const [dragOverIdx, setDragOverIdx] = React.useState(null);
+
+  // Slot border only, neutral background, highlight on drag-over, colored card if player present
+  const getSlotClass = (idx, hasPlayer) => {
+    if (dragOverIdx === idx) {
+      if (type === 'seeding') return 'border-yellow-400 bg-[#FFD600] text-black font-bold';
+      if (type === 'special') return 'border-purple-500 bg-[#A259FF] text-white font-bold';
+    }
+    if (hasPlayer) {
+      if (type === 'seeding') return 'border-yellow-400 bg-[#FFD600] text-black font-bold';
+      if (type === 'special') return 'border-purple-500 bg-[#A259FF] text-white font-bold';
+    }
+    if (type === 'seeding') return 'border-yellow-400 bg-transparent';
+    if (type === 'special') return 'border-purple-500 bg-transparent';
+    return 'border-gray-600 bg-transparent';
+  };
+
   return (
     <div
-      onDrop={onDrop}
       onDragOver={onDragOver}
-      className={`min-h-[75vh] rounded-xl border-2 border-dashed border-gray-600 bg-black/30 p-4 transition-colors ${
-        multiRow ? 'grid grid-cols-2 gap-4 content-start' : 'space-y-4'
-      }`}
+      className={`min-h-[75vh] rounded-xl border-2 border-dashed ${columnBorder} bg-transparent p-4 transition-colors flex flex-col gap-4`}
     >
-      {players
-        .filter(player =>
-          player.toLowerCase().includes(searchTerm.toLowerCase())
-        )
-        .map((player, index) => (
-          <div
-            key={index}
-            draggable
-            onDragStart={(e) => {
-              e.dataTransfer.setData('text/plain', JSON.stringify({
-                player,
-                fromColumn: column
-              }));
-            }}
-            className="bg-white/10 backdrop-blur-sm rounded-lg p-3 cursor-move hover:bg-white/20 transition-colors"
-          >
-            {player}
-          </div>
-        ))}
+      {slots.map((slot, idx) => (
+        <div
+          key={idx}
+          onDrop={(e) => { onDrop(e, idx); setDragOverIdx(null); }}
+          onDragOver={() => setDragOverIdx(idx)}
+          onDragLeave={() => setDragOverIdx(null)}
+          draggable={!!slot.player}
+          onDragStart={slot.player ? (e) => {
+            e.dataTransfer.setData('text/plain', JSON.stringify({ player: slot.player, from: type, slotIdx: idx }));
+          } : undefined}
+          className={`rounded-lg border-2 min-h-[60px] flex items-center justify-between px-4 py-3 shadow-lg ${getSlotClass(idx, !!slot.player)} ${slot.player ? '' : 'opacity-60'} relative transition-colors`}
+          style={{ cursor: slot.player ? 'move' : 'pointer' }}
+        >
+          <span className="font-bold text-lg">
+            {slot.label}
+          </span>
+          {slot.player ? (
+            <span className="ml-2">{slot.player}</span>
+          ) : (
+            <span className="ml-2 text-gray-400">Empty</span>
+          )}
+        </div>
+      ))}
     </div>
   );
 };
 
 const SeedingPage = () => {
+  // Handle drop for seeding slots
+  // Enhanced drop logic for slots
+  function handleSeedingDrop(e, slotIdx) {
+    e.preventDefault();
+    const data = JSON.parse(e.dataTransfer.getData('text/plain'));
+    const { player, from, slotIdx: fromSlotIdx } = data;
+    // Remove from previous location
+    if (from === 'special') {
+      setSpecialSlots(prev => prev.map((slot, i) => i === fromSlotIdx ? { ...slot, player: null } : slot));
+    } else if (from === 'seeding') {
+      setSeedingSlots(prev => prev.map((slot, i) => i === fromSlotIdx ? { ...slot, player: null } : slot));
+    } else if (from === 'all') {
+      setAllPlayers(prev => prev.filter(p => p !== player));
+    }
+    // Add to new slot if empty
+    setSeedingSlots(prev => prev.map((slot, i) => i === slotIdx && !slot.player ? { ...slot, player } : slot));
+  }
+
+  function handleSpecialDrop(e, slotIdx) {
+    e.preventDefault();
+    const data = JSON.parse(e.dataTransfer.getData('text/plain'));
+    const { player, from, slotIdx: fromSlotIdx } = data;
+    if (from === 'seeding') {
+      setSeedingSlots(prev => prev.map((slot, i) => i === fromSlotIdx ? { ...slot, player: null } : slot));
+    } else if (from === 'special') {
+      setSpecialSlots(prev => prev.map((slot, i) => i === fromSlotIdx ? { ...slot, player: null } : slot));
+    } else if (from === 'all') {
+      setAllPlayers(prev => prev.filter(p => p !== player));
+    }
+    setSpecialSlots(prev => prev.map((slot, i) => i === slotIdx && !slot.player ? { ...slot, player } : slot));
+  }
+
+  // Drop handler for ALL PLAYERS column
+  function handleAllPlayersDrop(e) {
+    e.preventDefault();
+    const data = JSON.parse(e.dataTransfer.getData('text/plain'));
+    const { player, from, slotIdx: fromSlotIdx } = data;
+    // Remove from previous slot
+    if (from === 'seeding') {
+      setSeedingSlots(prev => prev.map((slot, i) => i === fromSlotIdx ? { ...slot, player: null } : slot));
+    } else if (from === 'special') {
+      setSpecialSlots(prev => prev.map((slot, i) => i === fromSlotIdx ? { ...slot, player: null } : slot));
+    }
+    // Add back to allPlayers if not already present
+    setAllPlayers(prev => prev.includes(player) ? prev : [...prev, player]);
+  }
   const location = useLocation();
   const navigate = useNavigate();
   
@@ -124,8 +197,15 @@ const SeedingPage = () => {
   
   // Initialize players list
   const [allPlayers, setAllPlayers] = useState(playersList);
-  const [seedingPlayers, setSeedingPlayers] = useState([]);
-  const [specialSeedingPlayers, setSpecialSeedingPlayers] = useState([]);
+  // Seeding slots: 10 numbered slots
+  const [seedingSlots, setSeedingSlots] = useState(Array.from({ length: 10 }, (_, i) => ({ label: `Seed #${i + 1}`, player: null })));
+  // Special slots: 2 Quarter Finals, 2 Semi Finals
+  const [specialSlots, setSpecialSlots] = useState([
+    { label: 'Quarter Finals 1', player: null },
+    { label: 'Quarter Finals 2', player: null },
+    { label: 'Semi Finals 1', player: null },
+    { label: 'Semi Finals 2', player: null },
+  ]);
 
   // Handle drag over
   const handleDragOver = (e) => {
@@ -133,41 +213,19 @@ const SeedingPage = () => {
     e.dataTransfer.dropEffect = 'move';
   };
 
-  // Handle drop
-  const handleDrop = (e, targetColumn) => {
-    e.preventDefault();
-    const data = JSON.parse(e.dataTransfer.getData('text/plain'));
-    const { player, fromColumn } = data;
-
-    if (fromColumn === targetColumn) return; // Same column, do nothing
-
-    // Remove player from source
-    if (fromColumn === 'all') {
-      setAllPlayers(prev => prev.filter(p => p !== player));
-    } else if (fromColumn === 'seeding') {
-      setSeedingPlayers(prev => prev.filter(p => p !== player));
-    } else if (fromColumn === 'special') {
-      setSpecialSeedingPlayers(prev => prev.filter(p => p !== player));
-    }
-
-    // Add player to target
-    if (targetColumn === 'all') {
-      setAllPlayers(prev => [...prev, player]);
-    } else if (targetColumn === 'seeding') {
-      setSeedingPlayers(prev => [...prev, player]);
-    } else if (targetColumn === 'special') {
-      setSpecialSeedingPlayers(prev => [...prev, player]);
-    }
-  };
+  // Handle drop for seeding slots
+  // ...existing code...
 
   const handleGenerateDraw = (fixtureType) => {
-    // Prepare all players list with seeding information
-    const players = allPlayers.map(player => ({
-      name: player,
-      seed: seedingPlayers.includes(player) ? seedingPlayers.indexOf(player) + 1 : null,
-      specialSeed: specialSeedingPlayers.includes(player)
-    }));
-    
+    // Prepare all players list with seeding and special slot information
+    const seededPlayers = seedingSlots.filter(slot => slot.player).map((slot, idx) => ({ name: slot.player, seed: idx + 1 }));
+    const specialSeededPlayers = specialSlots.filter(slot => slot.player).map(slot => ({ name: slot.player, specialSeed: true }));
+    const unseededPlayers = allPlayers.map(player => ({ name: player }));
+    const players = [
+      ...seededPlayers,
+      ...specialSeededPlayers,
+      ...unseededPlayers
+    ];
     switch (fixtureType) {
       case 'Single Elimination':
         navigate('/single-elimination', { 
@@ -176,7 +234,7 @@ const SeedingPage = () => {
             sport: currentSport,
             fixtureType: "Single Elimination",
             numberOfPlayers: players.length.toString(),
-            seeds: seedingPlayers.length > 0 ? "Yes" : "No",
+            seeds: seededPlayers.length > 0 ? "Yes" : "No",
             players
           }
         });
@@ -316,34 +374,48 @@ const SeedingPage = () => {
                 {useSeeds && (
                   <div className="w-[240px] flex-shrink-0">
                     <DropZone
-                      players={seedingPlayers}
-                      onDrop={(e) => handleDrop(e, 'seeding')}
+                      title="Seeding"
+                      slots={seedingSlots}
+                      onDrop={handleSeedingDrop}
                       onDragOver={handleDragOver}
-                      column="seeding"
-                      searchTerm={searchTerm}
+                      type="seeding"
                     />
                   </div>
                 )}
 
+                {/* Center column: ALL PLAYERS */}
                 <div className="flex-1 min-w-0">
-                  <DropZone
-                    players={allPlayers}
-                    onDrop={(e) => handleDrop(e, 'all')}
+                  <div
+                    className="min-h-[75vh] rounded-xl border-2 border-dashed border-gray-600 bg-black/30 p-4 transition-colors grid grid-cols-2 gap-4 content-start"
+                    onDrop={handleAllPlayersDrop}
                     onDragOver={handleDragOver}
-                    column="all"
-                    searchTerm={searchTerm}
-                    multiRow
-                  />
+                  >
+                    {allPlayers
+                      .filter(player => player.toLowerCase().includes(searchTerm.toLowerCase()))
+                      .map((player, index) => (
+                        <div
+                          key={index}
+                          draggable
+                          onDragStart={(e) => {
+                            e.dataTransfer.setData('text/plain', JSON.stringify({ player, from: 'all' }));
+                          }}
+                          className="rounded-lg p-3 cursor-move transition-colors shadow-lg border-2 mb-3 text-lg bg-gray-800/60 text-gray-200 border-gray-600 hover:scale-105 hover:shadow-2xl"
+                          style={{ minHeight: 60 }}
+                        >
+                          {player}
+                        </div>
+                      ))}
+                  </div>
                 </div>
 
                 {useSpecialSeeding && (
                   <div className="w-[240px] flex-shrink-0">
                     <DropZone
-                      players={specialSeedingPlayers}
-                      onDrop={(e) => handleDrop(e, 'special')}
+                      title="Special Seeding"
+                      slots={specialSlots}
+                      onDrop={handleSpecialDrop}
                       onDragOver={handleDragOver}
-                      column="special"
-                      searchTerm={searchTerm}
+                      type="special"
                     />
                   </div>
                 )}
@@ -442,6 +514,3 @@ const SeedingPage = () => {
 };
 
 export default SeedingPage;
-
-
-

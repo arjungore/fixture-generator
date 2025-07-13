@@ -121,9 +121,9 @@ function FixtureCard({ fixture, index, onUpdateResult, onEditFixture, fixturesLe
   );
 
   return (
-    <div className="relative bg-gradient-to-r from-gray-900 via-black to-gray-900 rounded-2xl shadow-2xl border border-gray-700/50 p-6 mb-6 transition-all duration-300 hover:shadow-xl hover:shadow-blue-500/20 max-w-5xl mx-auto min-h-[100px]">
+    <div className="relative bg-black/80 rounded-2xl shadow-2xl border border-gray-700/50 p-6 mb-6 transition-all duration-300 hover:shadow-xl hover:shadow-blue-500/20 max-w-5xl mx-auto min-h-[100px]">
       {showResultModal && <ResultModal />}
-      
+
       {/* Match Status Badge */}
       <div className="absolute top-3 left-6">
         <span className={`px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wide ${
@@ -181,26 +181,11 @@ function FixtureCard({ fixture, index, onUpdateResult, onEditFixture, fixturesLe
         </div>
 
         {/* VS Section */}
-        <div className="flex items-center space-x-6 w-1/3 justify-center">
-          <div className="relative">
+        <div className="flex flex-col items-center w-1/3 justify-center">
+          <div className="relative mb-2">
             <div className="absolute inset-0 bg-gradient-to-r from-blue-500/20 to-purple-500/20 rounded-lg blur-lg"></div>
             <div className="relative bg-gradient-to-r from-blue-600 to-purple-600 text-white px-6 py-2 rounded-xl shadow-lg">
               <span className="text-2xl font-extrabold tracking-widest">VS</span>
-            </div>
-          </div>
-          
-          {/* Match Details */}
-          <div className="bg-black/40 rounded-lg px-4 py-2 border border-gray-600/50">
-            <div className="flex items-center space-x-3 text-gray-300 text-sm">
-              <div className="flex items-center space-x-1">
-                <Calendar size={14} className="text-blue-400" />
-                <span className="font-semibold">{new Date(fixture.date).toLocaleDateString()}</span>
-              </div>
-              <div className="w-1 h-1 bg-gray-500 rounded-full"></div>
-              <div className="flex items-center space-x-1">
-                <Clock size={14} className="text-green-400" />
-                <span className="font-semibold">{fixture.time}</span>
-              </div>
             </div>
           </div>
         </div>
@@ -227,12 +212,25 @@ function FixtureCard({ fixture, index, onUpdateResult, onEditFixture, fixturesLe
         </div>
       </div>
 
-      {/* Bottom Details */}
-      <div className="flex justify-center items-center pt-3 border-t border-gray-700/50">
+      {/* Bottom Details + Date/Time (side by side) */}
+      <div className="flex flex-row items-center justify-center pt-3 border-t border-gray-700/50 space-x-4">
         <div className="bg-gray-800/50 rounded-lg px-4 py-1">
           <span className="text-gray-300 text-xs font-medium">
             Match #{fixture.id} • {matchRounds[fixturesLength] || 'Round of ' + fixturesLength}
           </span>
+        </div>
+        <div className="bg-black/40 rounded-lg px-4 py-2 border border-gray-600/50">
+          <div className="flex items-center space-x-3 text-gray-300 text-sm">
+            <div className="flex items-center space-x-1">
+              <Calendar size={14} className="text-blue-400" />
+              <span className="font-semibold">{new Date(fixture.date).toLocaleDateString()}</span>
+            </div>
+            <div className="w-1 h-1 bg-gray-500 rounded-full"></div>
+            <div className="flex items-center space-x-1">
+              <Clock size={14} className="text-green-400" />
+              <span className="font-semibold">{fixture.time}</span>
+            </div>
+          </div>
         </div>
       </div>
     </div>
@@ -311,45 +309,54 @@ const FinalFixtures = () => {
   };
 
   return (
-    <div className="min-h-screen bg-gray-900">
-      <Navbar />
-      {/* Back Arrow */}
-      <div className="absolute top-20 left-4 z-20">
-        <BackArrow onClick={() => navigate(-1)} />
-      </div>
-      <div className="container mx-auto px-4 py-8">
-        {/* Tournament Info */}
-        <div className="flex items-center justify-between mb-8">
-          <div>
-            <button
-              onClick={handleBack}
-              className="flex items-center space-x-2 text-gray-400 hover:text-white mb-4"
-            >
-              <ArrowLeft size={20} />
-              <span>Back</span>
-            </button>
-            <h1 className="text-4xl font-bold mb-2 text-white">{tournamentName}</h1>
-            <p className="text-gray-400">
-              {matchRounds[fixtures.length] || 'Round of ' + fixtures.length} • {currentSport}
-            </p>
+    <div className="min-h-screen w-full relative text-white overflow-x-hidden">
+      {/* Stadium Background */}
+      <div
+        className="fixed inset-0 bg-cover bg-center bg-no-repeat"
+        style={{
+          backgroundImage: `linear-gradient(rgba(0,0,0,0.6), rgba(0,0,0,0.7)), url('https://images.unsplash.com/photo-1459865264687-595d652de67e?w=1920&h=1080&fit=crop')`
+        }}
+      />
+      <div className="relative z-10 w-full flex flex-col">
+        <Navbar />
+        {/* Back Arrow */}
+        <div className="absolute top-20 left-4 z-20">
+          <BackArrow onClick={() => navigate(-1)} />
+        </div>
+        <div className="container mx-auto px-4 py-8">
+          {/* Tournament Info */}
+          <div className="flex items-center justify-between mb-8">
+            <div>
+              <button
+                onClick={handleBack}
+                className="flex items-center space-x-2 text-gray-400 hover:text-white mb-4"
+              >
+                <ArrowLeft size={20} />
+                <span>Back</span>
+              </button>
+              <h1 className="text-4xl font-bold mb-2 text-white">{tournamentName}</h1>
+              <p className="text-gray-400">
+                {matchRounds[fixtures.length] || 'Round of ' + fixtures.length} • {currentSport}
+              </p>
+            </div>
+          </div>
+
+          {/* Fixtures List */}
+          <div className="space-y-6">
+            {fixtures.map((fixture, index) => (
+              <FixtureCard
+                key={fixture.id}
+                fixture={fixture}
+                index={index}
+                onUpdateResult={handleUpdateResult}
+                onEditFixture={handleEditFixture}
+                fixturesLength={fixtures.length}
+              />
+            ))}
           </div>
         </div>
-
-        {/* Fixtures List */}
-        <div className="space-y-6">
-          {fixtures.map((fixture, index) => (
-            <FixtureCard
-              key={fixture.id}
-              fixture={fixture}
-              index={index}
-              onUpdateResult={handleUpdateResult}
-              onEditFixture={handleEditFixture}
-              fixturesLength={fixtures.length}
-            />
-          ))}
-        </div>
+        <Footer />
       </div>
-      <Footer />
     </div>
   );
 };
