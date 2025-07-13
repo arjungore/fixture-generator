@@ -263,20 +263,6 @@ const SeedingPage = () => {
               </p>
             </div>
 
-            {/* Search Bar */}
-            <div className="mb-8">
-              <div className="max-w-md mx-auto relative">
-                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" size={20} />
-                <input
-                  type="text"
-                  placeholder="Search players..."
-                  className="w-full pl-10 pr-4 py-3 bg-gray-800/50 border border-gray-600 rounded-lg text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                />
-              </div>
-            </div>
-
             {/* Drag and Drop Area */}
             <div className="w-full mx-0 bg-black/60 backdrop-blur-lg rounded-3xl shadow-2xl border-2 border-gray-700/70 p-6 lg:p-8 pb-10 lg:pb-12 mb-8">
               {/* Column Headers */}
@@ -295,8 +281,19 @@ const SeedingPage = () => {
                   </div>
                 )}
 
-                <div className="flex-1 min-w-0">
+                <div className="flex-1 min-w-0 flex flex-col items-center">
                   <h3 className="text-xl font-bold text-center">👥 ALL PLAYERS</h3>
+                  {/* Search Bar moved here, below the heading and inside the box */}
+                  <div className="w-full max-w-md mx-auto relative mt-4 mb-2">
+                    <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" size={20} />
+                    <input
+                      type="text"
+                      placeholder="Search players..."
+                      className="w-full pl-10 pr-4 py-3 bg-gray-800/50 border border-gray-600 rounded-lg text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                      value={searchTerm}
+                      onChange={(e) => setSearchTerm(e.target.value)}
+                    />
+                  </div>
                 </div>
 
                 {useSpecialSeeding && (
@@ -445,3 +442,6 @@ const SeedingPage = () => {
 };
 
 export default SeedingPage;
+
+
+

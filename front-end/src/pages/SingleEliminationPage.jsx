@@ -3,7 +3,6 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { Share2, Download } from 'lucide-react';
 import Navbar from '../components/Navbar';
 import ShareModal from '../components/ShareModal';
-import BackArrow from '../components/BackArrow';
 import html2canvas from 'html2canvas';
 import jsPDF from 'jspdf';
 import {
@@ -18,7 +17,6 @@ import {
   useDroppable,
 } from '@dnd-kit/core';
 import { motion, AnimatePresence } from 'framer-motion';
-import axios from 'axios'; // Add this import
 
 const DraggableParticipant = ({ participant, id, isDragging, justSwapped }) => {
   const { attributes, listeners, setNodeRef, transform } = useDraggable({
@@ -151,7 +149,6 @@ const SingleEliminationPage = () => {
       { title: 'Final', participants: [{ name: 'Winner of match 13' }, { name: 'Winner of match 14' }] }
     ]
   });
-  const [loading, setLoading] = useState(true);
 
   const sensors = useSensors(
     useSensor(MouseSensor, {
@@ -176,27 +173,6 @@ const SingleEliminationPage = () => {
     seeds = "No",
     players = []
   } = location.state || {};
-
-  // Fetch fixture from backend on mount or when players/seeds change
-  React.useEffect(() => {
-    async function fetchFixture() {
-      setLoading(true);
-      try {
-        const res = await axios.post('/api/generate-fixture', {
-          players,
-          numberOfPlayers,
-          seeds,
-          fixtureType
-        });
-        setMatches(res.data.matches); // The backend should return the fixture in the same structure
-      } catch (err) {
-        // Handle error (show message, fallback, etc.)
-        console.error('Failed to fetch fixture', err);
-      }
-      setLoading(false);
-    }
-    fetchFixture();
-  }, [players, numberOfPlayers, seeds, fixtureType]);
 
   const handleDragStart = (event) => {
     const { active } = event;
@@ -264,12 +240,8 @@ const SingleEliminationPage = () => {
   return (
     <div className="min-h-screen bg-gray-100">
       <Navbar />
-      {/* Back Arrow */}
-      <div className="absolute top-20 left-4 z-20">
-        <BackArrow onClick={() => navigate('/seeding')} />
-      </div>
       <div className="container mx-auto px-4 py-8">
-        <div ref={contentRef} className="pt-20">
+        <div ref={contentRef} className="pt-20"> {/* Added padding-top here */}
           {/* Tournament Info Section */}
           <div className="bg-white rounded-lg shadow-md p-6 mb-8">
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">

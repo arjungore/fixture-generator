@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { ChevronDown, Download, Upload, CheckCircle, ChevronRight } from 'lucide-react';
+import * as XLSX from 'xlsx';
 import Navbar from '../components/Navbar';
 import Footer from '../components/Footer';
 import BackArrow from '../components/BackArrow';
@@ -146,22 +147,78 @@ const UploadPlayers = () => {
   const handleFileUpload = (e) => {
     const file = e.target.files[0];
     if (file) {
-      // In a real app, you'd process the Excel file here
-      setUploadedFiles({
-        ...uploadedFiles,
-        [currentSport]: file.name
-      });
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const data = new Uint8Array(e.target.result);
+          const workbook = XLSX.read(data, { type: 'array' });
+          const firstSheetName = workbook.SheetNames[0];
+          const worksheet = workbook.Sheets[firstSheetName];
+          const jsonData = XLSX.utils.sheet_to_json(worksheet, { header: 1 });
+
+          // Skip header row and get player names
+          const names = jsonData.slice(1).map(row => row[0] || '').filter(name => name);
+
+          // Validate number of players
+          if (names.length > participantCount) {
+            alert(`Warning: The Excel file contains more players than allowed (${participantCount}). Only the first ${participantCount} players will be imported.`);
+          } else if (names.length < participantCount) {
+            alert(`Warning: The Excel file contains fewer players than required (${participantCount}). The remaining slots will be left empty.`);
+          }
+
+          // Update player names and show in manual entry
+          const newPlayerNames = Array(participantCount).fill('');
+          names.slice(0, participantCount).forEach((name, index) => {
+            newPlayerNames[index] = name;
+          });
+          setPlayerNames(newPlayerNames);
+          setManualEntryOpen(true);
+
+          // Update uploaded files state
+          setUploadedFiles({
+            ...uploadedFiles,
+            [currentSport]: file.name
+          });
+        } catch (error) {
+          alert('Error reading Excel file. Please make sure it follows the correct format.');
+          console.error('Excel file reading error:', error);
+        }
+      };
+      reader.readAsArrayBuffer(file);
     }
   };
   
   const handleDownloadSample = () => {
-    // In a real app, this would download a sample Excel file
-    alert('Downloading sample Excel file for ' + currentSport);
+    // Create workbook and worksheet
+    const wb = XLSX.utils.book_new();
+    const ws = XLSX.utils.aoa_to_sheet([
+      ['Player Name', 'Team (Optional)', 'Contact (Optional)'], // Headers
+      ['John Doe', 'Team A', '1234567890'],
+      ['Jane Smith', 'Team B', '0987654321'],
+      ['Example Player', 'Team C', '5555555555'],
+    ]);
+
+    // Set column widths
+    const colWidths = [{ wch: 20 }, { wch: 15 }, { wch: 15 }];
+    ws['!cols'] = colWidths;
+
+    // Add the worksheet to the workbook
+    XLSX.utils.book_append_sheet(wb, ws, 'Players Template');
+
+    // Generate and download the file
+    XLSX.writeFile(wb, `${currentSport}_Players_Template.xlsx`);
   };
   
   const handleViewSample = () => {
-    // In a real app, this would show a preview of the sample Excel file
-    alert('Viewing sample Excel file format for ' + currentSport);
+    // Create a modal or alert showing the expected format
+    alert(
+      'Expected Excel Format:\n\n' +
+      'Column A: Player Name (Required)\n' +
+      'Column B: Team Name (Optional)\n' +
+      'Column C: Contact Number (Optional)\n\n' +
+      'Note: First row should contain headers.\n' +
+      `Maximum ${participantCount} players allowed.`
+    );
   };
   
   const handleSportClick = (index) => {
