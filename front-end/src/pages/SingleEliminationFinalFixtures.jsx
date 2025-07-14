@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { Calendar, Clock, Trophy, ArrowLeft, Shield } from 'lucide-react';
 import Navbar from '../components/Navbar';
@@ -6,93 +6,174 @@ import Footer from '../components/Footer';
 import BackArrow from '../components/BackArrow';
 
 const MatchCard = ({ match, onUpdateResult }) => {
-  const [selectedWinner, setSelectedWinner] = useState(match.winner || null);
+  const [selectedWinner, setSelectedWinner] = useState(match.winner);
+  const [isEditing, setIsEditing] = useState(false);
+  const [showConfirm, setShowConfirm] = useState(false);
+
+  useEffect(() => {
+    if (!match.winner && (match.team1 === 'BYE' || match.team2 === 'BYE')) {
+      const winner = match.team1 === 'BYE' ? match.team2 : match.team1;
+      handleConfirmResult(winner);
+    }
+  }, [match]);
 
   const handleWinnerSelect = (winner) => {
     setSelectedWinner(winner);
-    onUpdateResult(match.id, winner);
+    setShowConfirm(true);
   };
 
-  return (
-    <div className="bg-white rounded-lg shadow-lg overflow-hidden">
-      {/* Match Header */}
-      <div className="bg-gray-800 p-4 flex justify-between items-center">
-        <div className="text-white">
-          <h3 className="font-semibold">Match #{match.id}</h3>
-          <div className="text-sm text-gray-300 flex items-center gap-2">
-            <Calendar size={14} />
-            <span>{new Date(match.date).toLocaleDateString()}</span>
-            <Clock size={14} className="ml-2" />
-            <span>{match.time}</span>
+  const handleConfirmResult = (winner) => {
+    onUpdateResult(match.id, winner);
+    setSelectedWinner(winner);
+    setShowConfirm(false);
+    setIsEditing(false);
+  };
+
+  const handleEdit = () => {
+    setIsEditing(true);
+    setSelectedWinner(match.winner);
+    setShowConfirm(false);
+  };
+
+  // If match has a BYE, render a simplified version
+  if (match.team1 === 'BYE' || match.team2 === 'BYE') {
+    const winner = match.team1 === 'BYE' ? match.team2 : match.team1;
+    return (
+      <div className="bg-black/40 backdrop-blur-sm rounded-lg shadow-xl p-6 border border-white/10 hover:border-white/20 transition-all duration-300">
+        <div className="mb-4">
+          <h3 className="text-lg font-semibold mb-2 text-white">{match.round}</h3>
+          <p className="text-sm text-gray-400">Match {match.id}</p>
+        </div>
+        <div className="space-y-4">
+          <div className={`flex items-center justify-between p-4 rounded-lg ${match.team1 === 'BYE' ? 'bg-gray-800/50' : 'bg-gradient-to-r from-green-500/30 to-emerald-500/30 border border-green-500/50'}`}>
+            <span className={`font-semibold ${match.team1 === 'BYE' ? 'text-gray-500' : 'text-white'}`}>{match.team1}</span>
+          </div>
+          <div className={`flex items-center justify-between p-4 rounded-lg ${match.team2 === 'BYE' ? 'bg-gray-800/50' : 'bg-gradient-to-r from-green-500/30 to-emerald-500/30 border border-green-500/50'}`}>
+            <span className={`font-semibold ${match.team2 === 'BYE' ? 'text-gray-500' : 'text-white'}`}>{match.team2}</span>
           </div>
         </div>
-        <div className="bg-green-500 text-white px-3 py-1 rounded-full text-sm">
-          {match.round}
+        <div className="mt-4 text-center">
+          <div className="bg-gradient-to-r from-green-500 to-emerald-500 text-white px-4 py-2 rounded-full inline-block">
+            Winner: {winner}
+          </div>
         </div>
       </div>
+    );
+  }
 
-      {/* Teams Section */}
-      <div className="p-6 space-y-4">
-        {/* Team 1 */}
-        <div 
-          className={`flex items-center justify-between p-4 rounded-lg cursor-pointer transition-all ${
-            selectedWinner === match.team1 
-              ? 'bg-green-100 border-2 border-green-500' 
-              : 'bg-gray-50 hover:bg-gray-100'
-          }`}
-          onClick={() => handleWinnerSelect(match.team1)}
-        >
-          <div className="flex items-center gap-3">
-            <Shield size={24} className="text-blue-500" />
-            <span className="font-semibold">{match.team1}</span>
+  return (
+    <div className="bg-black/40 backdrop-blur-sm rounded-lg shadow-xl p-6 border border-white/10 hover:border-white/20 transition-all duration-300">
+      <div className="mb-4">
+        <h3 className="text-lg font-semibold mb-2 text-white">{match.round}</h3>
+        <p className="text-sm text-gray-400">Match {match.id}</p>
+      </div>
+
+      {!isEditing && match.winner ? (
+        // Display result with edit button
+        <div className="space-y-4 relative">
+          <button
+            onClick={handleEdit}
+            className="absolute top-0 right-0 text-gray-400 hover:text-blue-400 p-2 rounded-full hover:bg-blue-500/20 transition-all"
+          >
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/>
+              <path d="m15 5 4 4"/>
+            </svg>
+          </button>
+          <div className={`flex items-center justify-between p-4 rounded-lg ${match.winner === match.team1 ? 'bg-gradient-to-r from-green-500/30 to-emerald-500/30 border border-green-500/50' : 'bg-gray-800/50'}`}>
+            <span className="font-semibold text-white">{match.team1}</span>
           </div>
-          {selectedWinner === match.team1 && (
-            <Trophy size={20} className="text-green-500" />
-          )}
-        </div>
-
-        {/* VS Divider */}
-        <div className="flex items-center justify-center gap-4">
-          <div className="h-px bg-gray-200 flex-1"></div>
-          <span className="text-gray-500 font-semibold">VS</span>
-          <div className="h-px bg-gray-200 flex-1"></div>
-        </div>
-
-        {/* Team 2 */}
-        <div 
-          className={`flex items-center justify-between p-4 rounded-lg cursor-pointer transition-all ${
-            selectedWinner === match.team2 
-              ? 'bg-green-100 border-2 border-green-500' 
-              : 'bg-gray-50 hover:bg-gray-100'
-          }`}
-          onClick={() => handleWinnerSelect(match.team2)}
-        >
-          <div className="flex items-center gap-3">
-            <Shield size={24} className="text-red-500" />
-            <span className="font-semibold">{match.team2}</span>
+          <div className={`flex items-center justify-between p-4 rounded-lg ${match.winner === match.team2 ? 'bg-gradient-to-r from-green-500/30 to-emerald-500/30 border border-green-500/50' : 'bg-gray-800/50'}`}>
+            <span className="font-semibold text-white">{match.team2}</span>
           </div>
-          {selectedWinner === match.team2 && (
-            <Trophy size={20} className="text-green-500" />
-          )}
+          <div className="mt-4 text-center">
+            <div className={`px-4 py-2 rounded-full inline-block ${
+              match.winner === 'draw' 
+                ? 'bg-gradient-to-r from-yellow-500 to-orange-500 text-white'
+                : 'bg-gradient-to-r from-green-500 to-emerald-500 text-white'
+            }`}>
+              {match.winner === 'draw' ? 'Match Draw' : `Winner: ${match.winner}`}
+            </div>
+          </div>
         </div>
+      ) : (
+        // Selection interface
+        <div className="space-y-4">
+          <div 
+            className={`flex items-center justify-between p-4 rounded-lg cursor-pointer transition-all ${
+              selectedWinner === match.team1 
+                ? 'bg-gradient-to-r from-green-500/30 to-emerald-500/30 border border-green-500/50' 
+                : 'bg-gray-800/50 hover:bg-gray-700/50'
+            }`}
+            onClick={() => handleWinnerSelect(match.team1)}
+          >
+            <span className="font-semibold text-white">{match.team1}</span>
+            {selectedWinner === match.team1 && (
+              <div className="bg-gradient-to-r from-green-500 to-emerald-500 text-white px-3 py-1 rounded-full text-sm">
+                Winner
+              </div>
+            )}
+          </div>
 
-        {/* Draw Option */}
-        <div 
-          className={`flex items-center justify-between p-4 rounded-lg cursor-pointer transition-all ${
-            selectedWinner === 'draw' 
-              ? 'bg-yellow-100 border-2 border-yellow-500' 
-              : 'bg-gray-50 hover:bg-gray-100'
-          }`}
-          onClick={() => handleWinnerSelect('draw')}
-        >
-          <span className="font-semibold text-gray-600">Match Draw</span>
-          {selectedWinner === 'draw' && (
-            <div className="bg-yellow-500 text-white px-3 py-1 rounded-full text-sm">
-              Draw
+          <div 
+            className={`flex items-center justify-between p-4 rounded-lg cursor-pointer transition-all ${
+              selectedWinner === match.team2 
+                ? 'bg-gradient-to-r from-green-500/30 to-emerald-500/30 border border-green-500/50' 
+                : 'bg-gray-800/50 hover:bg-gray-700/50'
+            }`}
+            onClick={() => handleWinnerSelect(match.team2)}
+          >
+            <span className="font-semibold text-white">{match.team2}</span>
+            {selectedWinner === match.team2 && (
+              <div className="bg-gradient-to-r from-green-500 to-emerald-500 text-white px-3 py-1 rounded-full text-sm">
+                Winner
+              </div>
+            )}
+          </div>
+
+          {/* Draw Option with new design */}
+          <div 
+            className={`flex items-center justify-between p-4 rounded-lg cursor-pointer transition-all border ${
+              selectedWinner === 'draw' 
+                ? 'bg-gradient-to-r from-yellow-500/30 to-orange-500/30 border-yellow-500/50' 
+                : 'border-gray-600 hover:border-yellow-500/30 hover:bg-yellow-500/10'
+            }`}
+            onClick={() => handleWinnerSelect('draw')}
+          >
+            <div className="flex items-center gap-2">
+              <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={selectedWinner === 'draw' ? 'text-yellow-400' : 'text-gray-400'}>
+                <circle cx="12" cy="12" r="10"/>
+                <path d="M8 12h8"/>
+              </svg>
+              <span className={`font-semibold ${selectedWinner === 'draw' ? 'text-yellow-400' : 'text-gray-300'}`}>
+                Match Draw
+              </span>
+            </div>
+            {selectedWinner === 'draw' && (
+              <div className="bg-gradient-to-r from-yellow-500 to-orange-500 text-white px-3 py-1 rounded-full text-sm">
+                Draw
+              </div>
+            )}
+          </div>
+
+          {showConfirm && (
+            <div className="mt-4 grid grid-cols-2 gap-4">
+              <button
+                onClick={() => setShowConfirm(false)}
+                className="bg-gray-700 text-white px-4 py-2 rounded-lg hover:bg-gray-600 transition-colors"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={() => handleConfirmResult(selectedWinner)}
+                className="bg-gradient-to-r from-green-500 to-emerald-500 text-white px-4 py-2 rounded-lg hover:from-green-600 hover:to-emerald-600 transition-colors"
+              >
+                Confirm
+              </button>
             </div>
           )}
         </div>
-      </div>
+      )}
     </div>
   );
 };
@@ -101,14 +182,12 @@ const SingleEliminationFinalFixtures = () => {
   const location = useLocation();
   const navigate = useNavigate();
 
-  // Get tournament data from navigation state
   const {
     tournamentName = "Tournament",
     currentSport = "Sport",
     matches = []
   } = location.state || {};
 
-  // State for matches with their results
   const [matchResults, setMatchResults] = useState(
     matches.map(match => ({
       ...match,
@@ -126,68 +205,71 @@ const SingleEliminationFinalFixtures = () => {
     );
   };
 
-  const handleBack = () => {
-    navigate(-1);
-  };
-
   return (
-    <div className="min-h-screen bg-gray-100">
-      <Navbar />
-      {/* Back Arrow */}
-      <div className="absolute top-20 left-4 z-20">
-        <BackArrow onClick={() => navigate('/single-elimination')} />
-      </div>
+    <div className="min-h-screen relative">
+      {/* Background with overlay */}
+      <div
+        className="fixed inset-0 bg-cover bg-center bg-no-repeat"
+        style={{
+          backgroundImage: `linear-gradient(rgba(0,0,0,0.7), rgba(0,0,0,0.8)), url('https://images.unsplash.com/photo-1459865264687-595d652de67e?w=1920&h=1080&fit=crop')`
+        }}
+      />
       
-      <main className="container mx-auto px-4 py-8">
-        {/* Header Section */}
-        <div className="mb-8">
-          {/* Removed Back to Tournament button */}
-          <div className="bg-white rounded-lg shadow-lg p-6">
-            <h1 className="text-3xl font-bold text-gray-900 mb-2">
-              {tournamentName}
-            </h1>
-            <div className="flex items-center gap-4 text-gray-600">
-              <span>{currentSport}</span>
-              <span>•</span>
-              <span>Single Elimination</span>
+      <div className="relative z-10">
+        <Navbar />
+        {/* Back Arrow */}
+        <div className="absolute top-20 left-4 z-20">
+          <BackArrow onClick={() => navigate('/single-elimination')} />
+        </div>
+        
+        <main className="container mx-auto px-4 py-8">
+          {/* Header Section */}
+          <div className="mb-8">
+            <div className="bg-black/40 backdrop-blur-sm rounded-lg shadow-xl p-6 border border-white/10">
+              <h1 className="text-3xl font-bold text-white mb-2">
+                {tournamentName}
+              </h1>
+              <div className="flex items-center gap-4 text-gray-300">
+                <span>{currentSport}</span>
+                <span>•</span>
+                <span>Single Elimination</span>
+              </div>
             </div>
           </div>
-        </div>
 
-        {/* Matches Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {matchResults.map(match => (
-            <MatchCard
-              key={match.id}
-              match={match}
-              onUpdateResult={handleUpdateResult}
-            />
-          ))}
-        </div>
+          {/* Matches Grid */}
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {matchResults.map(match => (
+              <MatchCard
+                key={match.id}
+                match={match}
+                onUpdateResult={handleUpdateResult}
+              />
+            ))}
+          </div>
 
-        {/* Save Button */}
-        <div className="mt-8 flex justify-end">
-          <button
-            onClick={() => {
-              // Here you can save the results to your backend
-              console.log('Match results:', matchResults);
-              // Navigate to next stage or show summary
-              navigate('/tournament-summary', { 
-                state: { 
-                  tournamentName,
-                  currentSport,
-                  matchResults 
-                } 
-              });
-            }}
-            className="bg-green-500 text-white px-8 py-3 rounded-lg font-semibold hover:bg-green-600 transition-colors"
-          >
-            Save Results
-          </button>
-        </div>
-      </main>
+          {/* Save Button */}
+          <div className="mt-8 flex justify-end">
+            <button
+              onClick={() => {
+                console.log('Match results:', matchResults);
+                navigate('/tournament-summary', { 
+                  state: { 
+                    tournamentName,
+                    currentSport,
+                    matchResults 
+                  } 
+                });
+              }}
+              className="bg-gradient-to-r from-green-500 to-emerald-500 text-white px-8 py-3 rounded-lg font-semibold hover:from-green-600 hover:to-emerald-600 transition-all duration-300 transform hover:scale-105 shadow-lg hover:shadow-xl"
+            >
+              Save Results
+            </button>
+          </div>
+        </main>
 
-      <Footer />
+        <Footer />
+      </div>
     </div>
   );
 };

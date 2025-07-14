@@ -218,14 +218,42 @@ const SeedingPage = () => {
 
   const handleGenerateDraw = (fixtureType) => {
     // Prepare all players list with seeding and special slot information
-    const seededPlayers = seedingSlots.filter(slot => slot.player).map((slot, idx) => ({ name: slot.player, seed: idx + 1 }));
-    const specialSeededPlayers = specialSlots.filter(slot => slot.player).map(slot => ({ name: slot.player, specialSeed: true }));
-    const unseededPlayers = allPlayers.map(player => ({ name: player }));
+    const seededPlayers = seedingSlots
+      .filter(slot => slot.player)
+      .map((slot, idx) => ({ 
+        name: slot.player, 
+        seed: idx + 1,
+        isBye: false 
+      }));
+
+    const specialSeededPlayers = specialSlots
+      .filter(slot => slot.player)
+      .map(slot => ({ 
+        name: slot.player, 
+        specialSeed: true,
+        isBye: false 
+      }));
+
+    // Get remaining unseeded players
+    const seededPlayerNames = new Set([
+      ...seededPlayers.map(p => p.name),
+      ...specialSeededPlayers.map(p => p.name)
+    ]);
+    
+    const unseededPlayers = allPlayers
+      .filter(player => !seededPlayerNames.has(player))
+      .map(player => ({ 
+        name: player,
+        isBye: false 
+      }));
+
+    // Combine all players
     const players = [
       ...seededPlayers,
       ...specialSeededPlayers,
       ...unseededPlayers
     ];
+
     switch (fixtureType) {
       case 'Single Elimination':
         navigate('/single-elimination', { 

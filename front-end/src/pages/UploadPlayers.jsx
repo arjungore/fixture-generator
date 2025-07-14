@@ -101,11 +101,57 @@ const UploadPlayers = () => {
   // Player names state, dynamic to participantCount
   const [playerNames, setPlayerNames] = useState(Array(participantCount).fill(''));
 
+  const handleFileUpload = (e) => {
+    const file = e.target.files[0];
+    if (file) {
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const data = new Uint8Array(e.target.result);
+          const workbook = XLSX.read(data, { type: 'array' });
+          const firstSheetName = workbook.SheetNames[0];
+          const worksheet = workbook.Sheets[firstSheetName];
+          const jsonData = XLSX.utils.sheet_to_json(worksheet, { header: 1 });
+
+          // Skip header row and get player names
+          const names = jsonData.slice(1).map(row => row[0] || '').filter(name => name);
+
+          // Update player names and show in manual entry
+          const newPlayerNames = [...playerNames];  // Keep existing manual entries
+          names.forEach((name, index) => {
+            // Find first empty slot or append to the end
+            const emptyIndex = newPlayerNames.findIndex(n => !n.trim());
+            if (emptyIndex !== -1) {
+              newPlayerNames[emptyIndex] = name;
+            } else {
+              newPlayerNames.push(name);
+            }
+          });
+
+          setPlayerNames(newPlayerNames);
+          setManualEntryOpen(true);
+
+          // Update uploaded files state
+          setUploadedFiles({
+            ...uploadedFiles,
+            [currentSport]: file.name
+          });
+        } catch (error) {
+          alert('Error reading Excel file. Please make sure it follows the correct format.');
+          console.error('Excel file reading error:', error);
+        }
+      };
+      reader.readAsArrayBuffer(file);
+    }
+  };
+
   // Update playerNames array length when participantCount or sport changes
   React.useEffect(() => {
     setPlayerNames(prev => {
-      const newArr = Array(participantCount).fill('');
-      for (let i = 0; i < Math.min(prev.length, newArr.length); i++) {
+      // Ensure we have at least participantCount slots, but don't remove existing players
+      const minLength = Math.max(participantCount, prev.length);
+      const newArr = Array(minLength).fill('');
+      for (let i = 0; i < prev.length; i++) {
         newArr[i] = prev[i];
       }
       return newArr;
@@ -142,50 +188,6 @@ const UploadPlayers = () => {
     '8 Ball Pool': 'https://cdn-icons-png.flaticon.com/128/1041/1041916.png',
     'Volleyball': 'https://cdn-icons-png.flaticon.com/128/861/861515.png',
     'Others': 'https://cdn-icons-png.flaticon.com/128/1822/1822921.png',
-  };
-  
-  const handleFileUpload = (e) => {
-    const file = e.target.files[0];
-    if (file) {
-      const reader = new FileReader();
-      reader.onload = (e) => {
-        try {
-          const data = new Uint8Array(e.target.result);
-          const workbook = XLSX.read(data, { type: 'array' });
-          const firstSheetName = workbook.SheetNames[0];
-          const worksheet = workbook.Sheets[firstSheetName];
-          const jsonData = XLSX.utils.sheet_to_json(worksheet, { header: 1 });
-
-          // Skip header row and get player names
-          const names = jsonData.slice(1).map(row => row[0] || '').filter(name => name);
-
-          // Validate number of players
-          if (names.length > participantCount) {
-            alert(`Warning: The Excel file contains more players than allowed (${participantCount}). Only the first ${participantCount} players will be imported.`);
-          } else if (names.length < participantCount) {
-            alert(`Warning: The Excel file contains fewer players than required (${participantCount}). The remaining slots will be left empty.`);
-          }
-
-          // Update player names and show in manual entry
-          const newPlayerNames = Array(participantCount).fill('');
-          names.slice(0, participantCount).forEach((name, index) => {
-            newPlayerNames[index] = name;
-          });
-          setPlayerNames(newPlayerNames);
-          setManualEntryOpen(true);
-
-          // Update uploaded files state
-          setUploadedFiles({
-            ...uploadedFiles,
-            [currentSport]: file.name
-          });
-        } catch (error) {
-          alert('Error reading Excel file. Please make sure it follows the correct format.');
-          console.error('Excel file reading error:', error);
-        }
-      };
-      reader.readAsArrayBuffer(file);
-    }
   };
   
   const handleDownloadSample = () => {
@@ -230,8 +232,8 @@ const UploadPlayers = () => {
     const fixtureType = fixtureData?.[currentSport]?.fixtureType;
     // Check if seeding is required
     if (useSeeds || useSpecialSeeding) {
-      // Get player names from manual entry or uploaded files
-      const playersList = manualEntryOpen ? playerNames.filter(name => name.trim()) : [];
+      // Get all non-empty player names
+      const playersList = playerNames.filter(name => name.trim());
       // Navigate to seeding page
       navigate('/seeding', { 
         state: { 
@@ -413,11 +415,33 @@ const UploadPlayers = () => {
                   </button>
                   {manualEntryOpen && (
                     <div className="mt-6 p-8 bg-gray-800/40 rounded-lg border border-gray-700">
-                      <p className="text-gray-300 text-xl mb-4">Enter player or team names:</p>
+                      <div className="flex justify-between items-center mb-4">
+                        <p className="text-gray-300 text-xl">Enter player or team names:</p>
+                        <button
+                          onClick={() => setPlayerNames(prev => [...prev, ''])}
+                          className="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors"
+                        >
+                          Add Player
+                        </button>
+                      </div>
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                         {playerNames.map((name, idx) => (
                           <div key={idx} className="flex flex-col gap-2">
-                            <label className="text-base font-medium text-gray-200 mb-1" htmlFor={`player-name-${idx}`}>{`Player/Team ${idx + 1} Name`}</label>
+                            <div className="flex justify-between items-center">
+                              <label className="text-base font-medium text-gray-200 mb-1" htmlFor={`player-name-${idx}`}>
+                                {`Player/Team ${idx + 1} Name`}
+                              </label>
+                              {idx >= participantCount && (
+                                <button
+                                  onClick={() => {
+                                    setPlayerNames(prev => prev.filter((_, i) => i !== idx));
+                                  }}
+                                  className="text-red-400 hover:text-red-300 transition-colors"
+                                >
+                                  Remove
+                                </button>
+                              )}
+                            </div>
                             <input
                               id={`player-name-${idx}`}
                               type="text"
