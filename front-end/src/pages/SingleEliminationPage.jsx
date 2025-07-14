@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { Share2, Download } from 'lucide-react';
+import { Share2, Download, Trophy, ChevronRight } from 'lucide-react';
 import Navbar from '../components/Navbar';
 import ShareModal from '../components/ShareModal';
 import html2canvas from 'html2canvas';
@@ -19,6 +19,22 @@ import {
 import { motion, AnimatePresence } from 'framer-motion';
 
 const DraggableParticipant = ({ participant, id, isDragging, justSwapped, showSeed }) => {
+  // Don't make BYE entries draggable
+  if (participant.isBye) {
+    return (
+      <div className="flex items-center gap-3 p-2 border-b last:border-b-0 border-gray-200 bg-gray-50">
+        <div className="w-7 h-7 bg-gray-200 rounded-full flex items-center justify-center">
+          <img 
+            src={participant.avatar || '/default-avatar.png'} 
+            alt="" 
+            className="w-5 h-5"
+          />
+        </div>
+        <span className="text-gray-400 flex-1 text-sm">{participant.name}</span>
+      </div>
+    );
+  }
+
   const { attributes, listeners, setNodeRef, transform } = useDraggable({
     id: id,
   });
@@ -59,15 +75,17 @@ const DraggableParticipant = ({ participant, id, isDragging, justSwapped, showSe
   );
 };
 
-const DroppableSlot = ({ children, id }) => {
+const DroppableSlot = ({ children, id, isByePosition }) => {
   const { setNodeRef } = useDroppable({
     id: id,
+    // Disable dropping if this is a BYE position
+    disabled: isByePosition
   });
 
   return (
     <motion.div 
       ref={setNodeRef} 
-      className="w-full"
+      className={`w-full ${isByePosition ? 'cursor-not-allowed' : ''}`}
       layout
     >
       {children}
@@ -92,9 +110,14 @@ const MatchBox = ({ match, round, matchIndex, isWinnerBox = false, swappedPartic
         {match.participants.map((participant, index) => {
           const participantId = `${round}-${matchIndex}-${index}`;
           const wasSwapped = swappedParticipants?.includes(participantId);
+          const isByePosition = participant.isBye;
           
           return (
-            <DroppableSlot key={participantId} id={participantId}>
+            <DroppableSlot 
+              key={participantId} 
+              id={participantId}
+              isByePosition={isByePosition}
+            >
               {!isWinnerBox && (
                 <DraggableParticipant
                   participant={participant}
@@ -436,6 +459,15 @@ const SingleEliminationPage = () => {
 
   const handleDragStart = (event) => {
     const { active } = event;
+    const [round, matchIndex, participantIndex] = active.id.split('-');
+    const participant = matches[round]?.[parseInt(matchIndex)]?.participants[parseInt(participantIndex)];
+    
+    // Prevent dragging if participant is BYE
+    if (participant?.isBye) {
+      event.preventDefault();
+      return;
+    }
+    
     setActiveDragId(active.id);
     setSwappedParticipants([]);
   };
@@ -447,8 +479,12 @@ const SingleEliminationPage = () => {
       const [activeRound, activeMatch, activeIndex] = active.id.split('-');
       const [overRound, overMatch, overIndex] = over.id.split('-');
       
-      // Only allow swapping within the same round
-      if (activeRound === overRound) {
+      // Get participants involved in the swap
+      const activeParticipant = matches[activeRound][parseInt(activeMatch)].participants[parseInt(activeIndex)];
+      const overParticipant = matches[overRound][parseInt(overMatch)].participants[parseInt(overIndex)];
+      
+      // Only allow swapping within the same round and prevent swapping with BYE positions
+      if (activeRound === overRound && !activeParticipant.isBye && !overParticipant.isBye) {
         const newMatches = { ...matches };
         const temp = newMatches[activeRound][parseInt(activeMatch)].participants[parseInt(activeIndex)];
         newMatches[activeRound][parseInt(activeMatch)].participants[parseInt(activeIndex)] = 
@@ -513,47 +549,50 @@ const SingleEliminationPage = () => {
   };
 
   return (
-    <div className="min-h-screen bg-gray-100">
+    <div className="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100">
       <Navbar />
       <div className="container mx-auto px-4 py-8">
         <div ref={contentRef} className="pt-20">
           {/* Tournament Info Section */}
-          <div className="bg-white rounded-lg shadow-md p-6 mb-8">
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-              <div>
-                <label className="text-sm text-gray-600">Tournament Name:</label>
-                <div className="font-medium">{tournamentName}</div>
+          <div className="bg-white rounded-2xl shadow-lg p-8 mb-8 relative overflow-hidden">
+            <div className="absolute top-0 right-0 w-1/3 h-full opacity-5">
+              <Trophy size={300} className="transform rotate-12" />
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+              <div className="space-y-2">
+                <label className="text-sm font-medium text-gray-500">Tournament Name</label>
+                <div className="text-xl font-bold text-gray-800">{tournamentName}</div>
               </div>
-              <div>
-                <label className="text-sm text-gray-600">Sport:</label>
-                <div className="font-medium">{sport}</div>
+              <div className="space-y-2">
+                <label className="text-sm font-medium text-gray-500">Sport</label>
+                <div className="text-xl font-bold text-gray-800">{sport}</div>
               </div>
-              <div>
-                <label className="text-sm text-gray-600">Fixture Type:</label>
-                <div className="font-medium">{fixtureType}</div>
+              <div className="space-y-2">
+                <label className="text-sm font-medium text-gray-500">Fixture Type</label>
+                <div className="text-xl font-bold text-gray-800">{fixtureType}</div>
               </div>
-              <div>
-                <label className="text-sm text-gray-600">Number of Players:</label>
-                <div className="font-medium">{players.length}</div>
+              <div className="space-y-2">
+                <label className="text-sm font-medium text-gray-500">Number of Players</label>
+                <div className="text-xl font-bold text-gray-800">{players.length}</div>
               </div>
-              <div>
-                <label className="text-sm text-gray-600">Seeds:</label>
-                <div className="font-medium">{players.some(p => p.seed) ? 'Yes' : 'No'}</div>
+              <div className="space-y-2">
+                <label className="text-sm font-medium text-gray-500">Seeds</label>
+                <div className="text-xl font-bold text-gray-800">{players.some(p => p.seed) ? 'Yes' : 'No'}</div>
               </div>
             </div>
 
             {/* Share and Download Buttons */}
-            <div className="flex justify-end gap-4 mt-6">
+            <div className="flex justify-end gap-4 mt-8">
               <button
                 onClick={handleShareClick}
-                className="bg-gradient-to-r from-green-400 to-green-600 text-white px-6 py-2.5 rounded-md hover:from-green-500 hover:to-green-700 transition-all duration-200 flex items-center gap-2 shadow-md"
+                className="flex items-center gap-2 px-6 py-3 bg-white border-2 border-[#95C11F] text-[#95C11F] rounded-xl font-semibold hover:bg-[#95C11F] hover:text-white transition-all duration-300 shadow-sm hover:shadow-md"
               >
                 <Share2 className="w-5 h-5" />
                 Share
               </button>
               <button
                 onClick={handleDownloadPDF}
-                className="bg-gradient-to-r from-blue-400 to-blue-600 text-white px-6 py-2.5 rounded-md hover:from-blue-500 hover:to-blue-700 transition-all duration-200 flex items-center gap-2 shadow-md"
+                className="flex items-center gap-2 px-6 py-3 bg-[#95C11F] text-white rounded-xl font-semibold hover:bg-[#86ae1b] transition-all duration-300 shadow-md hover:shadow-lg"
               >
                 <Download className="w-5 h-5" />
                 Download PDF
@@ -561,43 +600,46 @@ const SingleEliminationPage = () => {
             </div>
           </div>
 
-          {/* Tournament Statistics - Moved above fixtures */}
-          <div className="bg-white rounded-lg shadow-md p-6 mb-8">
-            <h3 className="text-lg font-semibold mb-4">Tournament Statistics</h3>
-            <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
-              <div className="text-center">
-                <div className="text-2xl font-bold text-green-600">{players.length}</div>
-                <div className="text-sm text-gray-600">Total Players</div>
+          {/* Tournament Statistics */}
+          <div className="grid grid-cols-2 md:grid-cols-5 gap-6 mb-12">
+            <div className="bg-white rounded-2xl p-6 shadow-lg hover:shadow-xl transition-shadow duration-300 relative overflow-hidden group">
+              <div className="absolute top-0 right-0 w-24 h-24 bg-[#95C11F] opacity-5 rounded-full transform translate-x-8 -translate-y-8 group-hover:scale-150 transition-transform duration-500"></div>
+              <div className="text-3xl font-bold text-[#95C11F] mb-2">{players.length}</div>
+              <div className="text-sm font-medium text-gray-600">Total Players</div>
+            </div>
+            <div className="bg-white rounded-2xl p-6 shadow-lg hover:shadow-xl transition-shadow duration-300 relative overflow-hidden group">
+              <div className="absolute top-0 right-0 w-24 h-24 bg-[#95C11F] opacity-5 rounded-full transform translate-x-8 -translate-y-8 group-hover:scale-150 transition-transform duration-500"></div>
+              <div className="text-3xl font-bold text-[#95C11F] mb-2">{roundStructure.length}</div>
+              <div className="text-sm font-medium text-gray-600">Total Rounds</div>
+            </div>
+            <div className="bg-white rounded-2xl p-6 shadow-lg hover:shadow-xl transition-shadow duration-300 relative overflow-hidden group">
+              <div className="absolute top-0 right-0 w-24 h-24 bg-[#95C11F] opacity-5 rounded-full transform translate-x-8 -translate-y-8 group-hover:scale-150 transition-transform duration-500"></div>
+              <div className="text-3xl font-bold text-[#95C11F] mb-2">
+                {roundStructure.reduce((sum, round) => sum + round.matches, 0)}
               </div>
-              <div className="text-center">
-                <div className="text-2xl font-bold text-blue-600">{roundStructure.length}</div>
-                <div className="text-sm text-gray-600">Total Rounds</div>
+              <div className="text-sm font-medium text-gray-600">Total Matches</div>
+            </div>
+            <div className="bg-white rounded-2xl p-6 shadow-lg hover:shadow-xl transition-shadow duration-300 relative overflow-hidden group">
+              <div className="absolute top-0 right-0 w-24 h-24 bg-[#95C11F] opacity-5 rounded-full transform translate-x-8 -translate-y-8 group-hover:scale-150 transition-transform duration-500"></div>
+              <div className="text-3xl font-bold text-[#95C11F] mb-2">
+                {players.filter(p => p.seed).length}
               </div>
-              <div className="text-center">
-                <div className="text-2xl font-bold text-purple-600">
-                  {roundStructure.reduce((sum, round) => sum + round.matches, 0)}
-                </div>
-                <div className="text-sm text-gray-600">Total Matches</div>
-              </div>
-              <div className="text-center">
-                <div className="text-2xl font-bold text-orange-600">
-                  {players.filter(p => p.seed).length}
-                </div>
-                <div className="text-sm text-gray-600">Seeded Players</div>
-              </div>
-              <div className="text-center">
-                <div className="text-2xl font-bold text-red-600">
-                  {numberOfByes}
-                </div>
-                <div className="text-sm text-gray-600">Total Byes</div>
-              </div>
+              <div className="text-sm font-medium text-gray-600">Seeded Players</div>
+            </div>
+            <div className="bg-white rounded-2xl p-6 shadow-lg hover:shadow-xl transition-shadow duration-300 relative overflow-hidden group">
+              <div className="absolute top-0 right-0 w-24 h-24 bg-[#95C11F] opacity-5 rounded-full transform translate-x-8 -translate-y-8 group-hover:scale-150 transition-transform duration-500"></div>
+              <div className="text-3xl font-bold text-[#95C11F] mb-2">{numberOfByes}</div>
+              <div className="text-sm font-medium text-gray-600">Total Byes</div>
             </div>
           </div>
 
           {/* Fixtures Header */}
-          <div className="flex justify-between items-center mb-6">
-            <h2 className="text-2xl font-bold">FIXTURES : {fixtureType}</h2>
-            <div className="text-sm text-gray-600">
+          <div className="flex flex-col md:flex-row justify-between items-center mb-8 gap-4">
+            <h2 className="text-3xl font-bold text-gray-800 flex items-center gap-3">
+              <Trophy size={32} className="text-[#95C11F]" />
+              Tournament Bracket
+            </h2>
+            <div className="text-sm text-gray-600 bg-white px-4 py-2 rounded-lg shadow-sm border border-gray-100">
               Drag and drop participants to swap their positions within the same round
             </div>
           </div>
@@ -610,9 +652,8 @@ const SingleEliminationPage = () => {
             onDragEnd={handleDragEnd}
           >
             {/* Fixed width container */}
-            <div className="rounded-2xl shadow-md" style={{ 
-              background: 'linear-gradient(90deg, #e6efdb 0%, #f4f7f2 100%)',
-              width: '1200px', // Fixed width for 4 rounds (4 * 300px)
+            <div className="rounded-2xl shadow-xl bg-white border border-gray-100" style={{ 
+              width: '1200px',
               maxWidth: '100%',
               margin: '0 auto'
             }}>
@@ -621,13 +662,15 @@ const SingleEliminationPage = () => {
                 width: '100%'
               }}>
                 {/* Round Headers */}
-                <div className="sticky top-0 grid gap-8 mb-8 rounded-t-2xl z-10" style={{ 
+                <div className="sticky top-0 grid gap-8 mb-8 z-10" style={{ 
                   gridTemplateColumns: `repeat(${roundStructure.length}, minmax(280px, 1fr))`,
-                  background: '#95C11F',
+                  background: 'linear-gradient(to right, #95C11F, #86ae1b)',
+                  borderTopLeftRadius: '1rem',
+                  borderTopRightRadius: '1rem',
                   minWidth: roundStructure.length > 4 ? `${roundStructure.length * 300}px` : '100%'
                 }}>
                   {roundStructure.map((round, index) => (
-                    <div key={index} className="text-white py-2 px-4 rounded-lg text-center font-semibold bg-transparent">
+                    <div key={index} className="text-white py-4 px-6 text-center font-semibold text-lg">
                       {round.name}
                     </div>
                   ))}
@@ -646,12 +689,19 @@ const SingleEliminationPage = () => {
                       <div 
                         key={round.key}
                         className={`relative flex-1 flex flex-col items-center ${
-                          roundIndex === 0 ? 'bg-white/80 rounded-l-2xl' : 'bg-[#f4f7f2]'
-                        } ${!isLastRound ? 'border-r-2 border-gray-200' : ''}`}
+                          roundIndex % 2 === 0 
+                          ? 'bg-gray-50/80' 
+                          : 'bg-white'
+                        } ${!isLastRound ? 'border-r border-gray-100' : ''} ${
+                          roundIndex === 0 ? 'rounded-l-2xl' : ''
+                        }`}
                         style={{ 
                           height: `${columnHeight}px`,
                           minWidth: '280px',
-                          maxWidth: '300px'
+                          maxWidth: '300px',
+                          background: roundIndex % 2 === 0 
+                            ? 'linear-gradient(to bottom, rgba(243, 244, 246, 0.8), rgba(249, 250, 251, 0.8))'
+                            : 'linear-gradient(to bottom, rgba(255, 255, 255, 1), rgba(255, 255, 255, 0.95))'
                         }}
                       >
                         <div className="flex flex-col w-full" style={{ height: `${columnHeight}px` }}>
@@ -704,19 +754,20 @@ const SingleEliminationPage = () => {
 
               {/* Scroll indicators */}
               {roundStructure.length > 4 && (
-                <div className="absolute right-4 bottom-4 bg-black/60 text-white px-3 py-1 rounded-full text-sm backdrop-blur-sm">
-                  Scroll to see more rounds →
+                <div className="absolute right-4 bottom-4 bg-[#95C11F] text-white px-4 py-2 rounded-full text-sm shadow-lg transform hover:scale-105 transition-all duration-300 flex items-center gap-2">
+                  <span>Scroll for more</span>
+                  <ChevronRight size={16} />
                 </div>
               )}
             </div>
 
             <DragOverlay>
               {activeDragId ? (
-                <div className="bg-white shadow-lg rounded-lg p-2 opacity-90">
+                <div className="bg-white shadow-xl rounded-xl p-2 opacity-90 border border-[#95C11F]">
                   {(() => {
                     const [round, matchIndex, participantIndex] = activeDragId.split('-');
                     const participant = matches[round]?.[parseInt(matchIndex)]?.participants[parseInt(participantIndex)];
-                    return participant ? (
+                    return participant && !participant.isBye ? (
                       <DraggableParticipant
                         participant={participant}
                         id={activeDragId}
@@ -730,9 +781,9 @@ const SingleEliminationPage = () => {
           </DndContext>
 
           {/* Confirm Fixture Button */}
-          <div className="flex justify-end mt-8">
+          <div className="flex justify-end mt-12">
             <button
-              className="px-8 py-3 bg-[#95C11F] text-white rounded-lg font-semibold hover:bg-[#86ae1b] transition-colors"
+              className="px-8 py-4 bg-[#95C11F] text-white rounded-xl font-semibold hover:bg-[#86ae1b] transition-all duration-300 transform hover:scale-105 shadow-xl flex items-center gap-3"
               onClick={() => {
                 // Convert matches data to final fixtures format
                 const allMatches = [];
@@ -763,7 +814,8 @@ const SingleEliminationPage = () => {
                 });
               }}
             >
-              CONFIRM FIXTURE
+              <Trophy size={24} />
+              Generate Final Fixtures
             </button>
           </div>
         </div>
