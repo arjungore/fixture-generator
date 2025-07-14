@@ -55,7 +55,6 @@ function PlayerCard({ player, index, onDragStart, isDragging, column }) {
     if (column === 'special') return 'border-purple-500 bg-[#A259FF] text-white font-bold';
     return 'border-gray-600 bg-gray-800/60 text-gray-200';
   };
-
   return (
     <div
       draggable
@@ -67,14 +66,33 @@ function PlayerCard({ player, index, onDragStart, isDragging, column }) {
     >
       <div className="flex items-center justify-between">
         <span className="font-bold text-lg">{player.name}</span>
-        <span className="text-sm opacity-75">#{index + 1}</span>
+        <span className="text-sm opacity-75">#{player.originalIndex !== undefined ? player.originalIndex + 1 : index + 1}</span>
       </div>
     </div>
   );
 }
 
 // DropZone component
-const DropZone = ({ slots, onDrop, onDragOver, type }) => {
+const ROUND_OPTIONS = [
+  'RO128', 'RO64', 'RO32', 'RO16', 'Quarterfinals', 'Semifinals', 'Finals'
+];
+// Compute dynamic round options based on number of participants
+function getDynamicRoundOptions(participantCount) {
+  const rounds = [
+    { value: 'RO128', min: 129 },
+    { value: 'RO64', min: 65 },
+    { value: 'RO32', min: 33 },
+    { value: 'RO16', min: 17 },
+    { value: 'Quarterfinals', min: 9 },
+    { value: 'Semifinals', min: 5 },
+    { value: 'Finals', min: 2 },
+  ];
+  // Find the next power of 2 >= participantCount
+  const nextPowerOf2 = Math.pow(2, Math.ceil(Math.log2(participantCount)));
+  // Filter rounds to only those possible for this bracket size
+  return rounds.filter(r => nextPowerOf2 >= r.min).map(r => r.value);
+}
+const DropZone = ({ slots, onDrop, onDragOver, type, onSpecialRoundChange, roundOptions }) => {
   // Set column border only, no background
   let columnBorder = 'border-gray-600';
   if (type === 'seeding') {
@@ -123,7 +141,21 @@ const DropZone = ({ slots, onDrop, onDragOver, type }) => {
             {slot.label}
           </span>
           {slot.player ? (
-            <span className="ml-2">{slot.player}</span>
+            <div className="flex items-center w-full">
+              <span className="ml-2 text-left flex-1">{slot.player.name}</span>
+              {type === 'special' && (
+                <select
+                  className="ml-2 px-2 py-1 rounded border border-gray-400 text-black text-sm"
+                  value={slot.round || ''}
+                  onChange={e => onSpecialRoundChange(idx, e.target.value)}
+                >
+                  <option value="">Select Round</option>
+                  {roundOptions.map(opt => (
+                    <option key={opt} value={opt}>{opt}</option>
+                  ))}
+                </select>
+              )}
+            </div>
           ) : (
             <span className="ml-2 text-gray-400">Empty</span>
           )}
@@ -146,7 +178,7 @@ const SeedingPage = () => {
     } else if (from === 'seeding') {
       setSeedingSlots(prev => prev.map((slot, i) => i === fromSlotIdx ? { ...slot, player: null } : slot));
     } else if (from === 'all') {
-      setAllPlayers(prev => prev.filter(p => p !== player));
+      setAllPlayers(prev => prev.filter(p => p.name !== player.name));
     }
     // Add to new slot if empty
     setSeedingSlots(prev => prev.map((slot, i) => i === slotIdx && !slot.player ? { ...slot, player } : slot));
@@ -161,7 +193,7 @@ const SeedingPage = () => {
     } else if (from === 'special') {
       setSpecialSlots(prev => prev.map((slot, i) => i === fromSlotIdx ? { ...slot, player: null } : slot));
     } else if (from === 'all') {
-      setAllPlayers(prev => prev.filter(p => p !== player));
+      setAllPlayers(prev => prev.filter(p => p.name !== player.name));
     }
     setSpecialSlots(prev => prev.map((slot, i) => i === slotIdx && !slot.player ? { ...slot, player } : slot));
   }
@@ -178,7 +210,7 @@ const SeedingPage = () => {
       setSpecialSlots(prev => prev.map((slot, i) => i === fromSlotIdx ? { ...slot, player: null } : slot));
     }
     // Add back to allPlayers if not already present
-    setAllPlayers(prev => prev.includes(player) ? prev : [...prev, player]);
+    setAllPlayers(prev => prev.some(p => p.name === player.name) ? prev : [...prev, player]);
   }
   const location = useLocation();
   const navigate = useNavigate();
@@ -199,13 +231,9 @@ const SeedingPage = () => {
   const [allPlayers, setAllPlayers] = useState(playersList);
   // Seeding slots: 10 numbered slots
   const [seedingSlots, setSeedingSlots] = useState(Array.from({ length: 10 }, (_, i) => ({ label: `Seed #${i + 1}`, player: null })));
-  // Special slots: 2 Quarter Finals, 2 Semi Finals
-  const [specialSlots, setSpecialSlots] = useState([
-    { label: 'Quarter Finals 1', player: null },
-    { label: 'Quarter Finals 2', player: null },
-    { label: 'Semi Finals 1', player: null },
-    { label: 'Semi Finals 2', player: null },
-  ]);
+  // Instead, use a configurable number of empty special seeding slots
+const SPECIAL_SEED_COUNT = 10; // You can change this number as needed
+const [specialSlots, setSpecialSlots] = useState(Array.from({ length: SPECIAL_SEED_COUNT }, (_, i) => ({ label: '', player: null })));
 
   // Handle drag over
   const handleDragOver = (e) => {
@@ -220,18 +248,20 @@ const SeedingPage = () => {
     // Prepare all players list with seeding and special slot information
     const seededPlayers = seedingSlots
       .filter(slot => slot.player)
-      .map((slot, idx) => ({ 
-        name: slot.player, 
+      .map((slot, idx) => ({
+        ...slot.player,
         seed: idx + 1,
-        isBye: false 
+        isBye: false
       }));
 
+    // FIX: Ensure special seeded players have specialSeed: true and round property
     const specialSeededPlayers = specialSlots
-      .filter(slot => slot.player)
-      .map(slot => ({ 
-        name: slot.player, 
+      .filter(slot => slot.player && slot.round)
+      .map(slot => ({
+        ...slot.player,
         specialSeed: true,
-        isBye: false 
+        isBye: false,
+        round: slot.round
       }));
 
     // Get remaining unseeded players
@@ -241,10 +271,10 @@ const SeedingPage = () => {
     ]);
     
     const unseededPlayers = allPlayers
-      .filter(player => !seededPlayerNames.has(player))
-      .map(player => ({ 
-        name: player,
-        isBye: false 
+      .filter(player => !seededPlayerNames.has(player.name))
+      .map(player => ({
+        ...player,
+        isBye: false
       }));
 
     // Combine all players
@@ -310,6 +340,13 @@ const SeedingPage = () => {
       </div>
     );
   }
+
+  const handleSpecialRoundChange = (slotIdx, round) => {
+    setSpecialSlots(prev => prev.map((slot, i) => i === slotIdx ? { ...slot, round } : slot));
+  };
+
+  const participantCount = allPlayers.length + seedingSlots.filter(s => s.player).length + specialSlots.filter(s => s.player).length;
+  const dynamicRoundOptions = getDynamicRoundOptions(participantCount);
 
   return (
     <div className="w-full min-h-screen relative text-white overflow-x-hidden">
@@ -419,7 +456,7 @@ const SeedingPage = () => {
                     onDragOver={handleDragOver}
                   >
                     {allPlayers
-                      .filter(player => player.toLowerCase().includes(searchTerm.toLowerCase()))
+                      .filter(player => player.name.toLowerCase().includes(searchTerm.toLowerCase()))
                       .map((player, index) => (
                         <div
                           key={index}
@@ -430,7 +467,7 @@ const SeedingPage = () => {
                           className="rounded-lg p-3 cursor-move transition-colors shadow-lg border-2 mb-3 text-lg bg-gray-800/60 text-gray-200 border-gray-600 hover:scale-105 hover:shadow-2xl"
                           style={{ minHeight: 60 }}
                         >
-                          {player}
+                          {player.name}
                         </div>
                       ))}
                   </div>
@@ -444,6 +481,8 @@ const SeedingPage = () => {
                       onDrop={handleSpecialDrop}
                       onDragOver={handleDragOver}
                       type="special"
+                      onSpecialRoundChange={handleSpecialRoundChange}
+                      roundOptions={dynamicRoundOptions}
                     />
                   </div>
                 )}

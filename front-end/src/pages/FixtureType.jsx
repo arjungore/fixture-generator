@@ -52,6 +52,7 @@ const FixtureType = () => {
   const location = useLocation();
   const navigate = useNavigate();
   const selectedSports = location.state?.selectedSports || [];
+  const tournamentName = location.state?.tournamentName || '';
   
   const [currentSportIndex, setCurrentSportIndex] = useState(0);
   const [fixtureData, setFixtureData] = useState({});
@@ -116,7 +117,8 @@ const FixtureType = () => {
       navigate('/upload-players', { 
         state: { 
           selectedSports,
-          fixtureData: updatedFixtureData
+          fixtureData: updatedFixtureData,
+          tournamentName
         }
       });
     }

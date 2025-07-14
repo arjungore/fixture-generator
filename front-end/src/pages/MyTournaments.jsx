@@ -202,6 +202,16 @@ const MyTournaments = () => {
                           <Users size={16} className="text-purple-400" />
                           <span>{tournament.totalParticipants?.toLocaleString()} participants</span>
                         </div>
+                        {tournament.selectedSports && tournament.selectedSports.length > 0 && (
+                          <div className="flex items-center gap-2">
+                            {[...new Set(tournament.selectedSports)].map((sport, idx) => (
+                              <div key={idx} className="flex items-center gap-2">
+                                <Trophy size={16} className="text-yellow-400" />
+                                <span>{sport}</span>
+                              </div>
+                            ))}
+                          </div>
+                        )}
                       </div>
                       <div className="mt-auto pt-4">
                         <button

@@ -195,14 +195,40 @@ const SingleEliminationFinalFixtures = () => {
     }))
   );
 
+  // Helper to update all references to 'Winner of Match X' with the actual winner
+  const propagateWinner = (updatedResults, matchId, winner) => {
+    const winnerRef = `Winner of Match ${matchId}`;
+    return updatedResults.map(match => {
+      let changed = false;
+      let newTeam1 = match.team1;
+      let newTeam2 = match.team2;
+      if (match.team1 === winnerRef) {
+        newTeam1 = winner;
+        changed = true;
+      }
+      if (match.team2 === winnerRef) {
+        newTeam2 = winner;
+        changed = true;
+      }
+      if (changed) {
+        // If the winner is updated, also clear the winner for this match if it was set
+        return { ...match, team1: newTeam1, team2: newTeam2, winner: null };
+      }
+      return match;
+    });
+  };
+
   const handleUpdateResult = (matchId, winner) => {
-    setMatchResults(prev => 
-      prev.map(match => 
-        match.id === matchId 
-          ? { ...match, winner } 
+    setMatchResults(prev => {
+      // Update the winner for the match
+      const updated = prev.map(match =>
+        match.id === matchId
+          ? { ...match, winner }
           : match
-      )
-    );
+      );
+      // Propagate the winner to all subsequent matches
+      return propagateWinner(updated, matchId, winner);
+    });
   };
 
   return (

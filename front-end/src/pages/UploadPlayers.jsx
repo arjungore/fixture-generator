@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { ChevronDown, Download, Upload, CheckCircle, ChevronRight } from 'lucide-react';
 import * as XLSX from 'xlsx';
+import axios from 'axios';
 import Navbar from '../components/Navbar';
 import Footer from '../components/Footer';
 import BackArrow from '../components/BackArrow';
@@ -86,7 +87,7 @@ const UploadPlayers = () => {
   const location = useLocation();
   const navigate = useNavigate();
   // Receive fixture data for all sports
-  const { selectedSports = [], fixtureData = {} } = location.state || {};
+  const { selectedSports = [], fixtureData = {}, tournamentName = '' } = location.state || {};
 
   const [currentSportIndex, setCurrentSportIndex] = useState(0);
   const [manualEntryOpen, setManualEntryOpen] = useState(false);
@@ -227,39 +228,83 @@ const UploadPlayers = () => {
     setCurrentSportIndex(index);
   };
   
-  const handleGenerateDraw = () => {
-    // Get fixture type for current sport
-    const fixtureType = fixtureData?.[currentSport]?.fixtureType;
-    // Check if seeding is required
-    if (useSeeds || useSpecialSeeding) {
-      // Get all non-empty player names
-      const playersList = playerNames.filter(name => name.trim());
-      // Navigate to seeding page
-      navigate('/seeding', { 
-        state: { 
-          selectedSports,
-          currentSport,
-          playersList,
-          useSeeds,
-          useSpecialSeeding
-        }
-      });
-    } else {
-      // Generate draw directly without seeding
-      // Determine target page based on fixtureType
-      let target = '/group-results';
-      if (fixtureType === 'Single Elimination') target = '/single-elimination';
-      else if (fixtureType === 'Double Elimination') target = '/double-elimination';
-      else if (fixtureType === 'Round Robin') target = '/round-robin';
-      // You can add more mappings as needed
-      navigate(target, {
-        state: {
-          selectedSports,
-          currentSport,
-          playerNames: playerNames.filter(name => name.trim()),
-          fixtureType
-        }
-      });
+  const createTournament = async () => {
+    try {
+      // Calculate total participants across all sports
+      const totalParticipants = Object.values(fixtureData).reduce((total, sportData) => {
+        return total + (parseInt(sportData.numberOfTeams) || 0);
+      }, 0);
+
+      const tournamentData = {
+        name: tournamentName,
+        selectedSports,
+        fixtureData,
+        totalParticipants,
+        startDate: new Date(),
+        endDate: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000), // 1 week from now
+        location: 'TBD'
+      };
+
+      const response = await axios.post('http://localhost:5000/api/tournaments', tournamentData);
+      return response.data;
+    } catch (error) {
+      console.error('Error creating tournament:', error);
+      throw error;
+    }
+  };
+
+  // When navigating to seeding or bracket, build player objects with originalIndex
+  const getPlayerObjects = () => {
+    return playerNames
+      .map((name, idx) => name.trim() ? { name: name.trim(), originalIndex: idx } : null)
+      .filter(Boolean);
+  };
+
+  const handleGenerateDraw = async () => {
+    try {
+      // Create the tournament first
+      const tournament = await createTournament();
+      console.log('Tournament created:', tournament);
+
+      // Get fixture type for current sport
+      const fixtureType = fixtureData?.[currentSport]?.fixtureType;
+      
+      // Check if seeding is required
+      if (useSeeds || useSpecialSeeding) {
+        // Get player objects with originalIndex
+        const playersList = manualEntryOpen ? getPlayerObjects() : [];
+        // Navigate to seeding page
+        navigate('/seeding', { 
+          state: { 
+            selectedSports,
+            currentSport,
+            playersList,
+            useSeeds,
+            useSpecialSeeding,
+            tournamentId: tournament._id
+          }
+        });
+      } else {
+        // Generate draw directly without seeding
+        // Determine target page based on fixtureType
+        let target = '/group-results';
+        if (fixtureType === 'Single Elimination') target = '/single-elimination';
+        else if (fixtureType === 'Double Elimination') target = '/double-elimination';
+        else if (fixtureType === 'Round Robin') target = '/round-robin';
+        // You can add more mappings as needed
+        navigate(target, {
+          state: {
+            selectedSports,
+            currentSport,
+            players: getPlayerObjects(),
+            fixtureType,
+            tournamentId: tournament._id
+          }
+        });
+      }
+    } catch (error) {
+      alert('Error creating tournament. Please try again.');
+      console.error('Error in handleGenerateDraw:', error);
     }
   };
   

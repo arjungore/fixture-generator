@@ -142,10 +142,32 @@ const MultiSportsPage = () => {
             </div>
           </div>
         </div>
-        {/* Placeholder for sports section */}
+        {/* Sports section */}
         <div className="max-w-4xl mx-auto px-4 pb-16 text-center flex-1">
-          <h2 className="text-2xl font-semibold text-gray-200 mb-4">Sports for this tournament will appear here.</h2>
-          <p className="text-gray-400">(No sports data available yet.)</p>
+          {tournament.selectedSports && tournament.selectedSports.length > 0 ? (
+            <>
+              <h2 className="text-2xl font-semibold text-gray-200 mb-6">Sports in this Tournament</h2>
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                {tournament.selectedSports.map((sport, index) => (
+                  <div key={index} className="bg-gray-800/60 rounded-lg p-4 border border-gray-700">
+                    <h3 className="text-lg font-semibold text-white mb-2">{sport}</h3>
+                    {tournament.fixtureData && tournament.fixtureData[sport] && (
+                      <div className="text-sm text-gray-300">
+                        <p>Type: {tournament.fixtureData[sport].fixtureType}</p>
+                        <p>Teams: {tournament.fixtureData[sport].numberOfTeams}</p>
+                        <p>Match: {tournament.fixtureData[sport].matchType}</p>
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </>
+          ) : (
+            <>
+              <h2 className="text-2xl font-semibold text-gray-200 mb-4">Sports for this tournament will appear here.</h2>
+              <p className="text-gray-400">(No sports data available yet.)</p>
+            </>
+          )}
         </div>
         {/* Sticky Footer */}
         <div className="mt-auto w-full">
