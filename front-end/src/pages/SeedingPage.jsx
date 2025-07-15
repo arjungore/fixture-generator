@@ -301,7 +301,17 @@ const [specialSlots, setSpecialSlots] = useState(Array.from({ length: SPECIAL_SE
         alert('Double Elimination fixtures coming soon!');
         break;
       case 'Round Robin':
-        alert('Round Robin fixtures coming soon!');
+        // Navigate to points table for round robin tournament
+        navigate('/points-table', {
+          state: {
+            selectedSports,
+            currentSport,
+            players,
+            useSeeds,
+            useSpecialSeeding,
+            tournamentType: 'Round Robin'
+          }
+        });
         break;
       case 'Group Stage':
         // Navigate to group results page
