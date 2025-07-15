@@ -327,48 +327,31 @@ const SingleEliminationPage = () => {
     // STEP 1: Place BYEs first
     const byePositions = [];
     if (numByes > 0) {
-      const upperHalf = Math.floor(totalFirstRoundMatches / 2);
-      
-      // First BYE → last match in Lower Half
-      if (numByes >= 1) {
-        byePositions.push(totalFirstRoundMatches - 1);
-        firstRoundMatches[totalFirstRoundMatches - 1].participants[1] = { name: 'BYE', isBye: true };
-      }
+      // Define the bye placement order for a 16-match bracket
+      const byePlacementOrder = [
+        totalFirstRoundMatches - 1,  // Match 16 (last match)
+        0,                           // Match 1 (first match)
+        Math.floor(totalFirstRoundMatches / 2),      // Match 9 (middle lower half)
+        Math.floor(totalFirstRoundMatches / 2) - 1,  // Match 8 (middle upper half)
+        totalFirstRoundMatches - 2,  // Match 15 (second to last match)
+        1,                           // Match 2 (second match)
+        Math.floor(totalFirstRoundMatches / 2) + 1,  // Match 10 (middle lower half + 1)
+        Math.floor(totalFirstRoundMatches / 2) - 2,  // Match 7 (middle upper half - 1)
+        totalFirstRoundMatches - 3,  // Match 14
+        2,                           // Match 3
+        Math.floor(totalFirstRoundMatches / 2) + 2,  // Match 11
+        Math.floor(totalFirstRoundMatches / 2) - 3,  // Match 6
+        totalFirstRoundMatches - 4,  // Match 13
+        3,                           // Match 4
+        Math.floor(totalFirstRoundMatches / 2) + 3,  // Match 12
+        Math.floor(totalFirstRoundMatches / 2) - 4   // Match 5
+      ];
 
-      // Second BYE → first match in Upper Half
-      if (numByes >= 2) {
-        byePositions.push(0);
-        firstRoundMatches[0].participants[1] = { name: 'BYE', isBye: true };
-      }
-
-      // Third BYE → first match in Lower Half
-      if (numByes >= 3) {
-        byePositions.push(upperHalf);
-        firstRoundMatches[upperHalf].participants[1] = { name: 'BYE', isBye: true };
-      }
-
-      // Fourth BYE → last match in Upper Half
-      if (numByes >= 4) {
-        byePositions.push(upperHalf - 1);
-        firstRoundMatches[upperHalf - 1].participants[1] = { name: 'BYE', isBye: true };
-      }
-
-      // Place remaining byes in mirrored zigzag pattern
-      let upperIndex = 1;
-      let lowerIndex = upperHalf + 1;
-      let isUpper = true;
-
-      for (let i = 4; i < numByes; i++) {
-        if (isUpper && upperIndex < upperHalf - 1) {
-          byePositions.push(upperIndex);
-          firstRoundMatches[upperIndex].participants[1] = { name: 'BYE', isBye: true };
-          upperIndex++;
-        } else if (!isUpper && lowerIndex < totalFirstRoundMatches - 1) {
-          byePositions.push(lowerIndex);
-          firstRoundMatches[lowerIndex].participants[1] = { name: 'BYE', isBye: true };
-          lowerIndex++;
-        }
-        isUpper = !isUpper;
+      // Place byes according to the defined order
+      for (let i = 0; i < Math.min(numByes, byePlacementOrder.length); i++) {
+        const matchIndex = byePlacementOrder[i];
+        byePositions.push(matchIndex);
+        firstRoundMatches[matchIndex].participants[1] = { name: 'BYE', isBye: true };
       }
     }
 
