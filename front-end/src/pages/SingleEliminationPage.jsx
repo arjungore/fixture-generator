@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { Share2, Download, Trophy, ChevronRight } from 'lucide-react';
 import Navbar from '../components/Navbar';
 import ShareModal from '../components/ShareModal';
@@ -143,6 +143,7 @@ const MatchBox = ({ match, round, matchIndex, isWinnerBox = false, swappedPartic
 
 const SingleEliminationPage = () => {
   const location = useLocation();
+  const params = useParams();
   const navigate = useNavigate();
   const [isShareModalOpen, setIsShareModalOpen] = useState(false);
   const contentRef = useRef(null);
@@ -153,6 +154,18 @@ const SingleEliminationPage = () => {
   const [numberOfByes, setNumberOfByes] = useState(0);
   const [tournamentPlayers, setTournamentPlayers] = useState([]);
   const [loadingPlayers, setLoadingPlayers] = useState(false);
+  const [tournamentId, setTournamentId] = useState(location.state?.tournamentId || params.tournamentId || localStorage.getItem('tournamentId') || null);
+
+  // Force tournamentId into localStorage immediately if it exists
+  if (tournamentId) {
+    localStorage.setItem('tournamentId', tournamentId);
+  }
+
+  useEffect(() => {
+    if (tournamentId) {
+      localStorage.setItem('tournamentId', tournamentId);
+    }
+  }, [tournamentId]);
 
   const sensors = useSensors(
     useSensor(MouseSensor, {
@@ -176,7 +189,6 @@ const SingleEliminationPage = () => {
     numberOfPlayers = "16",
     seeds = "No",
     players = [],
-    tournamentId = null
   } = location.state || {};
 
   // Function to shuffle array (Fisher-Yates shuffle)
@@ -877,7 +889,7 @@ const SingleEliminationPage = () => {
           </DndContext>
 
           {/* Confirm Fixture Button */}
-          <div className="flex justify-end mt-12">
+          <div className="flex justify-end mt-12 gap-4">
             <button
               className="px-8 py-4 bg-[#95C11F] text-white rounded-xl font-semibold hover:bg-[#86ae1b] transition-all duration-300 transform hover:scale-105 shadow-xl flex items-center gap-3"
               onClick={() => {
@@ -905,13 +917,28 @@ const SingleEliminationPage = () => {
                   state: {
                     tournamentName,
                     currentSport: sport,
-                    matches: allMatches
+                    matches: allMatches,
+                    tournamentId // Ensure tournamentId is passed
                   }
                 });
               }}
             >
               <Trophy size={24} />
               Generate Final Fixtures
+            </button>
+            <button
+              className="px-8 py-4 bg-blue-600 text-white rounded-xl font-semibold hover:bg-blue-700 transition-all duration-300 transform hover:scale-105 shadow-xl flex items-center gap-3"
+              onClick={async () => {
+                try {
+                  console.log('Saving results:', { tournamentId, results: matches });
+                  await tournamentAPI.saveSingleEliminationResults(tournamentId, matches);
+                  alert('Bracket results saved successfully!');
+                } catch (err) {
+                  alert('Failed to save results: ' + err.message);
+                }
+              }}
+            >
+              Save Bracket Results
             </button>
           </div>
         </div>

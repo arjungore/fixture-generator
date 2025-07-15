@@ -90,6 +90,12 @@ const tournamentSchema = new mongoose.Schema({
       default: false
     }
   },
+  singleEliminationResults: [
+    {
+      results: Object,
+      createdAt: { type: Date, default: Date.now }
+    }
+  ],
 });
 
 // Update the updatedAt field before saving
@@ -98,4 +104,14 @@ tournamentSchema.pre('save', function(next) {
   next();
 });
 
-module.exports = mongoose.model('Tournament', tournamentSchema);
+const singleEliminationResultSchema = new mongoose.Schema({
+  results: Object, // Adjust type as needed
+  createdAt: { type: Date, default: Date.now }
+});
+
+const SingleEliminationResult = mongoose.model('SingleEliminationResult', singleEliminationResultSchema);
+
+module.exports = {
+  Tournament: mongoose.model('Tournament', tournamentSchema),
+  SingleEliminationResult,
+};

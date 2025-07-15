@@ -8,7 +8,9 @@ const {
   deleteTournament,
   uploadPlayers,
   updateSeeding,
-  getTournamentPlayers
+  getTournamentPlayers,
+  saveSingleEliminationResults,
+  getSingleEliminationResults
 } = require('../controllers/tournamentController');
 
 // Get all tournaments
@@ -35,5 +37,8 @@ router.get('/:tournamentId/players', getTournamentPlayers);
 
 // Update seeding configuration
 router.put('/:tournamentId/seeding', updateSeeding);
+
+router.post('/single-elimination/results', saveSingleEliminationResults);
+router.get('/single-elimination/results', getSingleEliminationResults);
 
 module.exports = router;

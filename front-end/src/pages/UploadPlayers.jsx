@@ -244,6 +244,7 @@ const UploadPlayers = () => {
         startDate: new Date(),
         endDate: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000), // 1 week from now
         location: 'TBD'
+        // players: getPlayerObjects() // REMOVE this line to restore two-step process
       };
 
       const response = await axios.post('http://localhost:5000/api/tournaments', tournamentData);
