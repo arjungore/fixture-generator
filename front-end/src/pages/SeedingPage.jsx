@@ -1,10 +1,11 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { Search, ArrowLeft, Info } from 'lucide-react';
 import Navbar from '../components/Navbar';
 import Footer from '../components/Footer';
 import SeedingInfoModal from '../components/SeedingInfoModal';
 import BackArrow from '../components/BackArrow';
+import { tournamentAPI } from '../utils/api';
 
 // AnimatedButton component
 function AnimatedButton({ color, children, onClick, disabled }) {
@@ -221,19 +222,63 @@ const SeedingPage = () => {
     currentSport = 'Unknown Sport',
     playersList = [],
     useSeeds = false,
-    useSpecialSeeding = false 
+    useSpecialSeeding = false,
+    tournamentId = null
   } = location.state || {};
 
   const [searchTerm, setSearchTerm] = useState('');
   const [showInfoModal, setShowInfoModal] = useState(true);
   
   // Initialize players list
-  const [allPlayers, setAllPlayers] = useState(playersList);
+  const [allPlayers, setAllPlayers] = useState([]);
+  const [loadingPlayers, setLoadingPlayers] = useState(!!tournamentId);
+  const [playerLoadError, setPlayerLoadError] = useState(null);
   // Seeding slots: 10 numbered slots
   const [seedingSlots, setSeedingSlots] = useState(Array.from({ length: 10 }, (_, i) => ({ label: `Seed #${i + 1}`, player: null })));
   // Instead, use a configurable number of empty special seeding slots
 const SPECIAL_SEED_COUNT = 10; // You can change this number as needed
-const [specialSlots, setSpecialSlots] = useState(Array.from({ length: SPECIAL_SEED_COUNT }, (_, i) => ({ label: '', player: null })));
+const [specialSlots, setSpecialSlots] = useState(Array.from({ length: SPECIAL_SEED_COUNT }, () => ({ label: '', player: null })));
+
+  // Always load players from database if tournamentId is present
+  useEffect(() => {
+    const loadPlayersFromDatabase = async () => {
+      if (tournamentId) {
+        setLoadingPlayers(true);
+        setPlayerLoadError(null);
+        try {
+          const response = await tournamentAPI.getPlayers(tournamentId);
+          if (response.players && response.players.length > 0) {
+            setAllPlayers(response.players);
+          } else if (playersList && playersList.length > 0) {
+            setAllPlayers(playersList);
+          } else {
+            setAllPlayers([]);
+          }
+        } catch (error) {
+          setPlayerLoadError('Error loading players from database');
+          setAllPlayers(playersList && playersList.length > 0 ? playersList : []);
+        }
+        setLoadingPlayers(false);
+      } else {
+        setAllPlayers(playersList && playersList.length > 0 ? playersList : []);
+      }
+    };
+    loadPlayersFromDatabase();
+    // eslint-disable-next-line
+  }, [tournamentId]);
+
+  // Function to save seeding configuration to database
+  const saveSeedingToDatabase = async (players, seedingConfiguration) => {
+    if (!tournamentId) return;
+    
+    try {
+      await tournamentAPI.updateSeeding(tournamentId, players, seedingConfiguration);
+      console.log('Seeding configuration saved to database');
+    } catch (error) {
+      console.error('Error saving seeding configuration:', error);
+      // Continue with navigation even if save fails
+    }
+  };
 
   // Handle drag over
   const handleDragOver = (e) => {
@@ -244,7 +289,7 @@ const [specialSlots, setSpecialSlots] = useState(Array.from({ length: SPECIAL_SE
   // Handle drop for seeding slots
   // ...existing code...
 
-  const handleGenerateDraw = (fixtureType) => {
+  const handleGenerateDraw = async (fixtureType) => {
     // Prepare all players list with seeding and special slot information
     const seededPlayers = seedingSlots
       .filter(slot => slot.player)
@@ -261,7 +306,7 @@ const [specialSlots, setSpecialSlots] = useState(Array.from({ length: SPECIAL_SE
         ...slot.player,
         specialSeed: true,
         isBye: false,
-        round: slot.round
+        specialSeedRound: slot.round
       }));
 
     // Get remaining unseeded players
@@ -284,6 +329,16 @@ const [specialSlots, setSpecialSlots] = useState(Array.from({ length: SPECIAL_SE
       ...unseededPlayers
     ];
 
+    // Save seeding configuration to database
+    const seedingConfiguration = {
+      useSeeds,
+      useSpecialSeeding,
+      seedingSlots: seedingSlots.filter(slot => slot.player),
+      specialSlots: specialSlots.filter(slot => slot.player && slot.round)
+    };
+
+    await saveSeedingToDatabase(players, seedingConfiguration);
+
     switch (fixtureType) {
       case 'Single Elimination':
         navigate('/single-elimination', { 
@@ -293,7 +348,8 @@ const [specialSlots, setSpecialSlots] = useState(Array.from({ length: SPECIAL_SE
             fixtureType: "Single Elimination",
             numberOfPlayers: players.length.toString(),
             seeds: seededPlayers.length > 0 ? "Yes" : "No",
-            players
+            players,
+            tournamentId
           }
         });
         break;
@@ -309,7 +365,8 @@ const [specialSlots, setSpecialSlots] = useState(Array.from({ length: SPECIAL_SE
             players,
             useSeeds,
             useSpecialSeeding,
-            tournamentType: 'Round Robin'
+            tournamentType: 'Round Robin',
+            tournamentId
           }
         });
         break;
@@ -321,7 +378,8 @@ const [specialSlots, setSpecialSlots] = useState(Array.from({ length: SPECIAL_SE
             currentSport,
             players,
             useSeeds,
-            useSpecialSeeding
+            useSpecialSeeding,
+            tournamentId
           }
         });
         break;
@@ -358,6 +416,30 @@ const [specialSlots, setSpecialSlots] = useState(Array.from({ length: SPECIAL_SE
   const participantCount = allPlayers.length + seedingSlots.filter(s => s.player).length + specialSlots.filter(s => s.player).length;
   const dynamicRoundOptions = getDynamicRoundOptions(participantCount);
 
+  if (loadingPlayers) {
+    return (
+      <div className="w-full min-h-screen flex items-center justify-center bg-black text-white">
+        <div className="text-center">
+          <h2 className="text-2xl font-bold mb-4">Loading players...</h2>
+        </div>
+      </div>
+    );
+  }
+  if (playerLoadError) {
+    return (
+      <div className="w-full min-h-screen flex items-center justify-center bg-black text-white">
+        <div className="text-center">
+          <h2 className="text-2xl font-bold mb-4">{playerLoadError}</h2>
+          <button
+            onClick={() => window.location.reload()}
+            className="bg-blue-500 hover:bg-blue-600 px-6 py-3 rounded-lg"
+          >
+            Retry
+          </button>
+        </div>
+      </div>
+    );
+  }
   return (
     <div className="w-full min-h-screen relative text-white overflow-x-hidden">
       {/* Info Modal */}

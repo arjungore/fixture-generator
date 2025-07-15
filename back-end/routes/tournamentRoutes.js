@@ -5,7 +5,10 @@ const {
   createTournament,
   getTournamentById,
   updateTournament,
-  deleteTournament
+  deleteTournament,
+  uploadPlayers,
+  updateSeeding,
+  getTournamentPlayers
 } = require('../controllers/tournamentController');
 
 // Get all tournaments
@@ -22,5 +25,15 @@ router.put('/:id', updateTournament);
 
 // Delete a tournament by ID
 router.delete('/:id', deleteTournament);
+
+// Player management routes
+// Upload players to tournament
+router.post('/:tournamentId/players', uploadPlayers);
+
+// Get tournament players
+router.get('/:tournamentId/players', getTournamentPlayers);
+
+// Update seeding configuration
+router.put('/:tournamentId/seeding', updateSeeding);
 
 module.exports = router;

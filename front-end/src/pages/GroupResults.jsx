@@ -1,9 +1,10 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { Trophy, Users, ArrowLeft } from 'lucide-react';
 import Navbar from '../components/Navbar';
 import Footer from '../components/Footer';
 import BackArrow from '../components/BackArrow';
+import { tournamentAPI } from '../utils/api';
 
 // AnimatedButton component
 function AnimatedButton({ color, children, onClick, disabled }) {
@@ -103,11 +104,82 @@ const GroupResults = () => {
   const { 
     selectedSports = [], 
     currentSport = 'Football',
-    seedingData = {}
+    seedingData = {},
+    players = [],
+    tournamentId = null
   } = location.state || {};
 
-  // Mock group data - in real app this would come from tournament results
-  const [groups] = useState([
+  const [tournamentPlayers, setTournamentPlayers] = useState([]);
+  const [loadingPlayers, setLoadingPlayers] = useState(false);
+
+  // Load players from database when component mounts
+  useEffect(() => {
+    const loadPlayersFromDatabase = async () => {
+      if (tournamentId) {
+        setLoadingPlayers(true);
+        try {
+          const response = await tournamentAPI.getPlayers(tournamentId);
+          if (response.players && response.players.length > 0) {
+            setTournamentPlayers(response.players);
+          } else {
+            setTournamentPlayers(players);
+          }
+        } catch (error) {
+          console.error('Error loading players from database:', error);
+          setTournamentPlayers(players);
+        }
+        setLoadingPlayers(false);
+      } else {
+        setTournamentPlayers(players);
+      }
+    };
+
+    loadPlayersFromDatabase();
+  }, [tournamentId, players]);
+
+  // Generate groups from players if available
+  const generateGroupsFromPlayers = () => {
+    const playersToUse = tournamentPlayers.length > 0 ? tournamentPlayers : players;
+    if (playersToUse.length === 0) {
+      return mockGroups; // Fallback to mock data
+    }
+
+    // Create groups of 4 players each
+    const groupSize = 4;
+    const numGroups = Math.ceil(playersToUse.length / groupSize);
+    const groups = [];
+
+    for (let i = 0; i < numGroups; i++) {
+      const groupPlayers = playersToUse.slice(i * groupSize, (i + 1) * groupSize);
+      const group = {
+        name: String.fromCharCode(65 + i), // A, B, C, etc.
+        teams: groupPlayers.map(player => ({
+          name: player.name,
+          seed: player.seed,
+          specialSeed: player.specialSeed,
+          wins: Math.floor(Math.random() * 3),
+          draws: Math.floor(Math.random() * 2),
+          losses: Math.floor(Math.random() * 2),
+          points: 0 // Will be calculated
+        }))
+      };
+
+      // Calculate points for each team
+      group.teams.forEach(team => {
+        team.points = (team.wins * 3) + (team.draws * 1);
+      });
+
+      // Sort teams by points
+      group.teams.sort((a, b) => b.points - a.points);
+
+      groups.push(group);
+    }
+
+    return groups;
+  };
+
+  // Mock group data - fallback if no players available
+  const mockGroups = [
     {
       name: 'A',
       teams: [
@@ -162,7 +234,22 @@ const GroupResults = () => {
         { name: 'Team F4', wins: 0, draws: 1, losses: 2, points: 1 }
       ]
     }
-  ]);
+  ];
+
+  // Use generated groups or fallback to mock data
+  const [groups] = useState(() => generateGroupsFromPlayers());
+
+  // Show loading state if players are being loaded from database
+  if (loadingPlayers) {
+    return (
+      <div className="w-full min-h-screen relative text-white flex items-center justify-center bg-black">
+        <div className="text-center">
+          <h2 className="text-2xl font-bold mb-4">Loading tournament players...</h2>
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto"></div>
+        </div>
+      </div>
+    );
+  }
 
   const handleGenerateDraw = () => {
     // Navigate to final fixtures page with group results

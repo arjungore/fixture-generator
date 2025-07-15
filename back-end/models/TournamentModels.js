@@ -46,6 +46,50 @@ const tournamentSchema = new mongoose.Schema({
       matchType: String
     }
   },
+  // Players configuration
+  players: [{
+    name: {
+      type: String,
+      required: true
+    },
+    originalIndex: {
+      type: Number
+    },
+    seed: {
+      type: Number,
+      default: null
+    },
+    specialSeed: {
+      type: Boolean,
+      default: false
+    },
+    specialSeedRound: {
+      type: String,
+      default: null
+    },
+    isBye: {
+      type: Boolean,
+      default: false
+    },
+    addedAt: {
+      type: Date,
+      default: Date.now
+    }
+  }],
+  seedingConfiguration: {
+    useSeeds: {
+      type: Boolean,
+      default: false
+    },
+    useSpecialSeeding: {
+      type: Boolean,
+      default: false
+    },
+    seedingCompleted: {
+      type: Boolean,
+      default: false
+    }
+  },
 });
 
 // Update the updatedAt field before saving

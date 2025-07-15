@@ -6,6 +6,7 @@ import axios from 'axios';
 import Navbar from '../components/Navbar';
 import Footer from '../components/Footer';
 import BackArrow from '../components/BackArrow';
+import { tournamentAPI } from '../utils/api';
 
 // AnimatedButton component
 function AnimatedButton({ color, children, onClick, disabled }) {
@@ -266,19 +267,31 @@ const UploadPlayers = () => {
       const tournament = await createTournament();
       console.log('Tournament created:', tournament);
 
+      // Get player objects with originalIndex
+      const playersList = manualEntryOpen ? getPlayerObjects() : [];
+
+      // Save players to the database if we have any
+      if (playersList.length > 0) {
+        try {
+          await tournamentAPI.uploadPlayers(tournament._id, playersList);
+          console.log('Players saved to database');
+        } catch (error) {
+          console.error('Error saving players:', error);
+          // Continue with the flow even if player saving fails
+        }
+      }
+
       // Get fixture type for current sport
       const fixtureType = fixtureData?.[currentSport]?.fixtureType;
       
-      // Check if seeding is required
+      // Always fetch players from DB for next page
       if (useSeeds || useSpecialSeeding) {
-        // Get player objects with originalIndex
-        const playersList = manualEntryOpen ? getPlayerObjects() : [];
         // Navigate to seeding page
         navigate('/seeding', { 
           state: { 
             selectedSports,
             currentSport,
-            playersList,
+            playersList: [], // force DB fetch
             useSeeds,
             useSpecialSeeding,
             tournamentId: tournament._id
@@ -296,7 +309,7 @@ const UploadPlayers = () => {
           state: {
             selectedSports,
             currentSport,
-            players: getPlayerObjects(),
+            players: [], // force DB fetch
             fixtureType,
             tournamentId: tournament._id
           }
