@@ -122,7 +122,39 @@ export const tournamentAPI = {
     }
     
     return response.json();
+  },
+
+  // Save single elimination results
+  saveSingleEliminationResults: async (tournamentId, results) => {
+    const response = await fetch(`${API_BASE_URL}/tournaments/single-elimination/results`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ tournamentId, results }),
+    });
+    if (!response.ok) {
+      const error = await response.json();
+      throw new Error(error.error || 'Failed to save single elimination results');
+    }
+    return response.json();
   }
+};
+
+// Tournament Draft LocalStorage Utilities
+export const getTournamentDraft = () => {
+  const draft = localStorage.getItem('tournamentDraft');
+  return draft ? JSON.parse(draft) : {};
+};
+
+export const setTournamentDraft = (updates) => {
+  const current = getTournamentDraft();
+  const updated = { ...current, ...updates };
+  localStorage.setItem('tournamentDraft', JSON.stringify(updated));
+};
+
+export const clearTournamentDraft = () => {
+  localStorage.removeItem('tournamentDraft');
 };
 
 export default tournamentAPI;

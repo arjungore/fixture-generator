@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { Search, ArrowLeft, Info } from 'lucide-react';
 import Navbar from '../components/Navbar';
 import Footer from '../components/Footer';
@@ -214,16 +214,28 @@ const SeedingPage = () => {
     setAllPlayers(prev => prev.some(p => p.name === player.name) ? prev : [...prev, player]);
   }
   const location = useLocation();
+  const params = useParams();
   const navigate = useNavigate();
-  
+  // Robust tournamentId fallback
+  const [tournamentId, setTournamentId] = useState(
+    location.state?.tournamentId ||
+    params.tournamentId ||
+    localStorage.getItem('tournamentId') ||
+    null
+  );
+  useEffect(() => {
+    if (tournamentId) {
+      localStorage.setItem('tournamentId', tournamentId);
+    }
+  }, [tournamentId]);
+
   // Get data from previous page
-  const { 
-    selectedSports = [], 
+  const {
+    selectedSports = [],
     currentSport = 'Unknown Sport',
     playersList = [],
     useSeeds = false,
     useSpecialSeeding = false,
-    tournamentId = null
   } = location.state || {};
 
   const [searchTerm, setSearchTerm] = useState('');
@@ -268,15 +280,20 @@ const [specialSlots, setSpecialSlots] = useState(Array.from({ length: SPECIAL_SE
   }, [tournamentId]);
 
   // Function to save seeding configuration to database
-  const saveSeedingToDatabase = async (players, seedingConfiguration) => {
+  const saveSeedingToDatabase = async (players, seedingConfig) => {
     if (!tournamentId) return;
-    
+    // Always merge with defaults
+    const defaultSeedingConfig = {
+      useSeeds: false,
+      useSpecialSeeding: false,
+      seedingCompleted: false
+    };
+    const mergedConfig = { ...defaultSeedingConfig, ...seedingConfig };
     try {
-      await tournamentAPI.updateSeeding(tournamentId, players, seedingConfiguration);
+      await tournamentAPI.updateSeeding(tournamentId, players, mergedConfig);
       console.log('Seeding configuration saved to database');
     } catch (error) {
       console.error('Error saving seeding configuration:', error);
-      // Continue with navigation even if save fails
     }
   };
 
