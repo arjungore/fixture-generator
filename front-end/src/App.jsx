@@ -16,6 +16,8 @@ import ContactUs from './pages/ContactUs';
 import OurSports from './pages/OurSports';
 import SingleEliminationPage from './pages/SingleEliminationPage';
 import GroupResults from './pages/GroupResults';
+import GroupStageConfig from './pages/GroupStageConfig';
+import GroupStageMatches from './pages/GroupStageMatches';
 import FinalFixtures from './pages/FinalFixtures';
 import SingleEliminationFinalFixtures from './pages/SingleEliminationFinalFixtures';
 import DoubleEliminationPage from './pages/DoubleEliminationPage';
@@ -41,7 +43,9 @@ function App() {
           <Route path="/about" element={<AboutUs />} />
           <Route path="/contact" element={<ContactUs />} />
           <Route path="/sports" element={<OurSports />} />
+          <Route path="/group-stage-config" element={<GroupStageConfig />} />
           <Route path="/group-results" element={<GroupResults />} />
+          <Route path="/group-stage-matches" element={<GroupStageMatches />} />
           <Route path="/final-fixtures" element={<FinalFixtures />} />
           <Route path="/single-elimination-finals" element={<SingleEliminationFinalFixtures />} />
           <Route path="/double-elimination" element={<DoubleEliminationPage />} />

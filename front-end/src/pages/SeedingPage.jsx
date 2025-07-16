@@ -371,15 +371,13 @@ const [specialSlots, setSpecialSlots] = useState(Array.from({ length: SPECIAL_SE
         });
         break;
       case 'Group Stage':
-        // Navigate to group results page
-        navigate('/group-results', {
+        // Navigate to group stage config page
+        navigate('/group-stage-config', {
           state: {
-            selectedSports,
-            currentSport,
+            tournamentName: currentSport || '',
+            sport: currentSport || '',
             players,
-            useSeeds,
-            useSpecialSeeding,
-            tournamentId
+            tournamentId: tournamentId || '',
           }
         });
         break;

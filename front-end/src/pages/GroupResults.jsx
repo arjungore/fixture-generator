@@ -101,12 +101,13 @@ const GroupResults = () => {
   const navigate = useNavigate();
   
   // Get data from previous page or use mock data
-  const { 
-    selectedSports = [], 
+  const {
+    selectedSports = [],
     currentSport = 'Football',
     seedingData = {},
     players = [],
-    tournamentId = null
+    tournamentId = null,
+    tournamentName = ''
   } = location.state || {};
 
   const [tournamentPlayers, setTournamentPlayers] = useState([]);
@@ -252,12 +253,33 @@ const GroupResults = () => {
   }
 
   const handleGenerateDraw = () => {
-    // Navigate to final fixtures page with group results
-    navigate('/final-fixtures', { 
-      state: { 
-        selectedSports,
+    // Generate matches for each group (round robin within group)
+    const matches = [];
+    const groupNames = groups.map(g => g.name);
+    let matchId = 1;
+    groups.forEach(group => {
+      const teams = group.teams;
+      for (let i = 0; i < teams.length; i++) {
+        for (let j = i + 1; j < teams.length; j++) {
+          matches.push({
+            id: matchId++,
+            group: group.name,
+            team1: teams[i].name,
+            team2: teams[j].name,
+            date: new Date().toISOString(),
+            time: '10:00 AM',
+            result: 'TBD',
+          });
+        }
+      }
+    });
+    // Navigate to group stage matches page with group results
+    navigate('/group-stage-matches', {
+      state: {
+        tournamentName,
         currentSport,
-        groups,
+        matches,
+        groups: groupNames,
         seedingData
       }
     });
