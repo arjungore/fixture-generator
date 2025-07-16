@@ -914,32 +914,34 @@ const SingleEliminationPage = () => {
                 });
 
                 // Navigate to single elimination finals page with the tournament data
+                const fullTournamentData = {
+                  name: location.state?.name || location.state?.tournamentName || tournamentName,
+                  selectedSports: location.state?.selectedSports || [],
+                  image: location.state?.image || '',
+                  fixtureData: location.state?.fixtureData || {},
+                  fixtureType: location.state?.fixtureType || fixtureType,
+                  numberOfPlayers: location.state?.numberOfPlayers || players.length,
+                  matchType: location.state?.matchType || '',
+                  players: location.state?.players || players,
+                  seedingConfiguration: location.state?.seedingConfiguration || {},
+                  useSeeds: location.state?.useSeeds || false,
+                  useSpecialSeeding: location.state?.useSpecialSeeding || false,
+                  totalParticipants: location.state?.totalParticipants || players.length,
+                  startDate: location.state?.startDate || '',
+                  endDate: location.state?.endDate || '',
+                  location: location.state?.location || '',
+                  currentSport: location.state?.currentSport || sport,
+                  matches: allMatches,
+                  tournamentId
+                };
+                localStorage.setItem('tournamentDraft', JSON.stringify(fullTournamentData));
                 navigate('/single-elimination-finals', {
-                  state: {
-                    tournamentName,
-                    currentSport: sport,
-                    matches: allMatches,
-                    tournamentId // Ensure tournamentId is passed
-                  }
+                  state: fullTournamentData
                 });
               }}
             >
               <Trophy size={24} />
               Generate Final Fixtures
-            </button>
-            <button
-              className="px-8 py-4 bg-blue-600 text-white rounded-xl font-semibold hover:bg-blue-700 transition-all duration-300 transform hover:scale-105 shadow-xl flex items-center gap-3"
-              onClick={async () => {
-                try {
-                  console.log('Saving results:', { tournamentId, results: matches });
-                  await tournamentAPI.saveSingleEliminationResults(tournamentId, matches);
-                  alert('Bracket results saved successfully!');
-                } catch (err) {
-                  alert('Failed to save results: ' + err.message);
-                }
-              }}
-            >
-              Save Bracket Results
             </button>
           </div>
         </div>

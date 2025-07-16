@@ -251,14 +251,13 @@ const SeedingPage = () => {
 const SPECIAL_SEED_COUNT = 10; // You can change this number as needed
 const [specialSlots, setSpecialSlots] = useState(Array.from({ length: SPECIAL_SEED_COUNT }, () => ({ label: '', player: null })));
 
-  // Always load players from database if tournamentId is present
+  // Always load players from navigation state if tournamentId is not present
   useEffect(() => {
-    const loadPlayersFromDatabase = async () => {
-      if (tournamentId) {
-        setLoadingPlayers(true);
-        setPlayerLoadError(null);
-        try {
-          const response = await tournamentAPI.getPlayers(tournamentId);
+    if (tournamentId) {
+      setLoadingPlayers(true);
+      setPlayerLoadError(null);
+      tournamentAPI.getPlayers(tournamentId)
+        .then(response => {
           if (response.players && response.players.length > 0) {
             setAllPlayers(response.players);
           } else if (playersList && playersList.length > 0) {
@@ -266,18 +265,24 @@ const [specialSlots, setSpecialSlots] = useState(Array.from({ length: SPECIAL_SE
           } else {
             setAllPlayers([]);
           }
-        } catch (error) {
-          setPlayerLoadError('Error loading players from database');
-          setAllPlayers(playersList && playersList.length > 0 ? playersList : []);
-        }
-        setLoadingPlayers(false);
-      } else {
-        setAllPlayers(playersList && playersList.length > 0 ? playersList : []);
-      }
-    };
-    loadPlayersFromDatabase();
+          setLoadingPlayers(false);
+        })
+        .catch(() => {
+          // If backend fails, fallback to frontend data
+          if (playersList && playersList.length > 0) {
+            setAllPlayers(playersList);
+          } else {
+            setAllPlayers([]);
+          }
+          setLoadingPlayers(false);
+        });
+    } else {
+      // No tournamentId: always use frontend data
+      setAllPlayers(playersList && playersList.length > 0 ? playersList : []);
+      setLoadingPlayers(false);
+    }
     // eslint-disable-next-line
-  }, [tournamentId]);
+  }, [tournamentId, playersList]);
 
   // Function to save seeding configuration to database
   const saveSeedingToDatabase = async (players, seedingConfig) => {
@@ -306,6 +311,7 @@ const [specialSlots, setSpecialSlots] = useState(Array.from({ length: SPECIAL_SE
   // Handle drop for seeding slots
   // ...existing code...
 
+  // In handleGenerateDraw, pass all tournament info forward in navigation state, do not save to database here.
   const handleGenerateDraw = async (fixtureType) => {
     // Prepare all players list with seeding and special slot information
     const seededPlayers = seedingSlots
@@ -346,27 +352,32 @@ const [specialSlots, setSpecialSlots] = useState(Array.from({ length: SPECIAL_SE
       ...unseededPlayers
     ];
 
-    // Save seeding configuration to database
-    const seedingConfiguration = {
-      useSeeds,
-      useSpecialSeeding,
-      seedingSlots: seedingSlots.filter(slot => slot.player),
-      specialSlots: specialSlots.filter(slot => slot.player && slot.round)
+    // Collect all tournament info
+    const tournamentData = {
+      ...location.state,
+      players,
+      seedingConfiguration: {
+        useSeeds,
+        useSpecialSeeding,
+        seedingSlots: seedingSlots.filter(slot => slot.player),
+        specialSlots: specialSlots.filter(slot => slot.player && slot.round)
+      }
     };
-
-    await saveSeedingToDatabase(players, seedingConfiguration);
 
     switch (fixtureType) {
       case 'Single Elimination':
-        navigate('/single-elimination', { 
-          state: { 
-            tournamentName: "Chandigarh Sports League",
-            sport: currentSport,
-            fixtureType: "Single Elimination",
+        localStorage.setItem('tournamentDraft', JSON.stringify({
+          ...tournamentData,
+          fixtureType: 'Single Elimination',
+          numberOfPlayers: players.length.toString(),
+          seeds: seededPlayers.length > 0 ? 'Yes' : 'No',
+        }));
+        navigate('/single-elimination', {
+          state: {
+            ...tournamentData,
+            fixtureType: 'Single Elimination',
             numberOfPlayers: players.length.toString(),
-            seeds: seededPlayers.length > 0 ? "Yes" : "No",
-            players,
-            tournamentId
+            seeds: seededPlayers.length > 0 ? 'Yes' : 'No',
           }
         });
         break;
@@ -374,29 +385,24 @@ const [specialSlots, setSpecialSlots] = useState(Array.from({ length: SPECIAL_SE
         alert('Double Elimination fixtures coming soon!');
         break;
       case 'Round Robin':
-        // Navigate to points table for round robin tournament
+        localStorage.setItem('tournamentDraft', JSON.stringify({
+          ...tournamentData,
+          tournamentType: 'Round Robin',
+        }));
         navigate('/points-table', {
           state: {
-            selectedSports,
-            currentSport,
-            players,
-            useSeeds,
-            useSpecialSeeding,
+            ...tournamentData,
             tournamentType: 'Round Robin',
-            tournamentId
           }
         });
         break;
       case 'Group Stage':
-        // Navigate to group results page
-        navigate('/group-results', {
+        localStorage.setItem('tournamentDraft', JSON.stringify({
+          ...tournamentData,
+        }));
+        navigate('/group-stage-config', {
           state: {
-            selectedSports,
-            currentSport,
-            players,
-            useSeeds,
-            useSpecialSeeding,
-            tournamentId
+            ...tournamentData,
           }
         });
         break;

@@ -131,7 +131,7 @@ const UploadPlayers = () => {
           });
 
           setPlayerNames(newPlayerNames);
-          setManualEntryOpen(true);
+          setManualEntryOpen(false); // CLOSE manual entry after upload, but allow user to open it again
 
           // Update uploaded files state
           setUploadedFiles({
@@ -229,32 +229,6 @@ const UploadPlayers = () => {
     setCurrentSportIndex(index);
   };
   
-  const createTournament = async () => {
-    try {
-      // Calculate total participants across all sports
-      const totalParticipants = Object.values(fixtureData).reduce((total, sportData) => {
-        return total + (parseInt(sportData.numberOfTeams) || 0);
-      }, 0);
-
-      const tournamentData = {
-        name: tournamentName,
-        selectedSports,
-        fixtureData,
-        totalParticipants,
-        startDate: new Date(),
-        endDate: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000), // 1 week from now
-        location: 'TBD'
-        // players: getPlayerObjects() // REMOVE this line to restore two-step process
-      };
-
-      const response = await axios.post('http://localhost:5000/api/tournaments', tournamentData);
-      return response.data;
-    } catch (error) {
-      console.error('Error creating tournament:', error);
-      throw error;
-    }
-  };
-
   // When navigating to seeding or bracket, build player objects with originalIndex
   const getPlayerObjects = () => {
     return playerNames
@@ -262,63 +236,65 @@ const UploadPlayers = () => {
       .filter(Boolean);
   };
 
+  const DEFAULT_IMAGE_URL = 'https://png.pngtree.com/png-clipart/20250213/original/pngtree-elegant-gold-trophy-cup-award-championship-victory-symbol-sports-competition-prize-png-image_20427957.png';
+
   const handleGenerateDraw = async () => {
-    try {
-      // Create the tournament first
-      const tournament = await createTournament();
-      console.log('Tournament created:', tournament);
-
-      // Get player objects with originalIndex
-      const playersList = manualEntryOpen ? getPlayerObjects() : [];
-
-      // Save players to the database if we have any
-      if (playersList.length > 0) {
-        try {
-          await tournamentAPI.uploadPlayers(tournament._id, playersList);
-          console.log('Players saved to database');
-        } catch (error) {
-          console.error('Error saving players:', error);
-          // Continue with the flow even if player saving fails
+    // Always use all non-empty player names, regardless of manualEntryOpen
+    const playersList = getPlayerObjects();
+    // Collect all tournament info
+    const tournamentData = {
+      name: tournamentName,
+      selectedSports,
+      fixtureData,
+      totalParticipants: Object.values(fixtureData).reduce((total, sportData) => {
+        return total + (parseInt(sportData.numberOfTeams) || 0);
+      }, 0),
+      startDate: new Date(),
+      endDate: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
+      location: 'TBD',
+      players: playersList,
+      useSeeds,
+      useSpecialSeeding,
+      image: location.state?.image || DEFAULT_IMAGE_URL
+    };
+    // Pass all info forward
+    // Get fixture type for current sport
+    const fixtureType = fixtureData?.[currentSport]?.fixtureType;
+    if (useSeeds || useSpecialSeeding) {
+      localStorage.setItem('tournamentDraft', JSON.stringify({
+        ...tournamentData,
+        currentSport,
+        players: playersList,
+        fixtureType: fixtureType
+      }));
+      navigate('/seeding', {
+        state: {
+          ...tournamentData,
+          currentSport,
+          playersList,
+          useSeeds,
+          useSpecialSeeding
         }
-      }
-
-      // Get fixture type for current sport
-      const fixtureType = fixtureData?.[currentSport]?.fixtureType;
-      
-      // Always fetch players from DB for next page
-      if (useSeeds || useSpecialSeeding) {
-        // Navigate to seeding page
-        navigate('/seeding', { 
-          state: { 
-            selectedSports,
-            currentSport,
-            playersList: [], // force DB fetch
-            useSeeds,
-            useSpecialSeeding,
-            tournamentId: tournament._id
-          }
-        });
-      } else {
-        // Generate draw directly without seeding
-        // Determine target page based on fixtureType
-        let target = '/group-results';
-        if (fixtureType === 'Single Elimination') target = '/single-elimination';
-        else if (fixtureType === 'Double Elimination') target = '/double-elimination';
-        else if (fixtureType === 'Round Robin') target = '/round-robin';
-        // You can add more mappings as needed
-        navigate(target, {
-          state: {
-            selectedSports,
-            currentSport,
-            players: [], // force DB fetch
-            fixtureType,
-            tournamentId: tournament._id
-          }
-        });
-      }
-    } catch (error) {
-      alert('Error creating tournament. Please try again.');
-      console.error('Error in handleGenerateDraw:', error);
+      });
+    } else {
+      let target = '/group-results';
+      if (fixtureType === 'Single Elimination') target = '/single-elimination';
+      else if (fixtureType === 'Double Elimination') target = '/double-elimination';
+      else if (fixtureType === 'Round Robin') target = '/round-robin';
+      localStorage.setItem('tournamentDraft', JSON.stringify({
+        ...tournamentData,
+        currentSport,
+        players: playersList,
+        fixtureType: fixtureType
+      }));
+      navigate(target, {
+        state: {
+          ...tournamentData,
+          currentSport,
+          players: playersList,
+          fixtureType
+        }
+      });
     }
   };
   

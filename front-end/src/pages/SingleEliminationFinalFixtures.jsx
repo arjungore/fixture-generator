@@ -4,6 +4,7 @@ import { Calendar, Clock, Trophy, ArrowLeft, Shield } from 'lucide-react';
 import Navbar from '../components/Navbar';
 import Footer from '../components/Footer';
 import BackArrow from '../components/BackArrow';
+import { tournamentAPI } from '../utils/api';
 
 const MatchCard = ({ match, onUpdateResult }) => {
   const [selectedWinner, setSelectedWinner] = useState(match.winner);
@@ -62,40 +63,43 @@ const MatchCard = ({ match, onUpdateResult }) => {
   }
 
   return (
-    <div className="bg-black/40 backdrop-blur-sm rounded-lg shadow-xl p-6 border border-white/10 hover:border-white/20 transition-all duration-300">
+    <div className="bg-black/40 backdrop-blur-sm rounded-lg shadow-xl p-6 border border-white/10 hover:border-white/20 transition-all duration-300 relative">
       <div className="mb-4">
         <h3 className="text-lg font-semibold mb-2 text-white">{match.round}</h3>
         <p className="text-sm text-gray-400">Match {match.id}</p>
       </div>
 
       {!isEditing && match.winner ? (
-        // Display result with edit button
-        <div className="space-y-4 relative">
+        // Display result with edit button OUTSIDE the box
+        <>
           <button
             onClick={handleEdit}
-            className="absolute top-0 right-0 text-gray-400 hover:text-blue-400 p-2 rounded-full hover:bg-blue-500/20 transition-all"
+            className="absolute top-4 right-4 text-gray-400 hover:text-blue-400 p-2 rounded-full hover:bg-blue-500/20 transition-all z-20"
+            style={{ boxShadow: '0 2px 8px rgba(0,0,0,0.12)' }}
           >
             <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
               <path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/>
               <path d="m15 5 4 4"/>
             </svg>
           </button>
-          <div className={`flex items-center justify-between p-4 rounded-lg ${match.winner === match.team1 ? 'bg-gradient-to-r from-green-500/30 to-emerald-500/30 border border-green-500/50' : 'bg-gray-800/50'}`}>
-            <span className="font-semibold text-white">{match.team1}</span>
-          </div>
-          <div className={`flex items-center justify-between p-4 rounded-lg ${match.winner === match.team2 ? 'bg-gradient-to-r from-green-500/30 to-emerald-500/30 border border-green-500/50' : 'bg-gray-800/50'}`}>
-            <span className="font-semibold text-white">{match.team2}</span>
-          </div>
-          <div className="mt-4 text-center">
-            <div className={`px-4 py-2 rounded-full inline-block ${
-              match.winner === 'draw' 
-                ? 'bg-gradient-to-r from-yellow-500 to-orange-500 text-white'
-                : 'bg-gradient-to-r from-green-500 to-emerald-500 text-white'
-            }`}>
-              {match.winner === 'draw' ? 'Match Draw' : `Winner: ${match.winner}`}
+          <div className="space-y-4">
+            <div className={`flex items-center justify-between p-4 rounded-lg ${match.winner === match.team1 ? 'bg-gradient-to-r from-green-500/30 to-emerald-500/30 border border-green-500/50' : 'bg-gray-800/50'}`}>
+              <span className="font-semibold text-white">{match.team1}</span>
+            </div>
+            <div className={`flex items-center justify-between p-4 rounded-lg ${match.winner === match.team2 ? 'bg-gradient-to-r from-green-500/30 to-emerald-500/30 border border-green-500/50' : 'bg-gray-800/50'}`}>
+              <span className="font-semibold text-white">{match.team2}</span>
+            </div>
+            <div className="mt-4 text-center">
+              <div className={`px-4 py-2 rounded-full inline-block ${
+                match.winner === 'draw' 
+                  ? 'bg-gradient-to-r from-yellow-500 to-orange-500 text-white'
+                  : 'bg-gradient-to-r from-green-500 to-emerald-500 text-white'
+              }`}>
+                {match.winner === 'draw' ? 'Match Draw' : `Winner: ${match.winner}`}
+              </div>
             </div>
           </div>
-        </div>
+        </>
       ) : (
         // Selection interface
         <div className="space-y-4">
@@ -193,12 +197,38 @@ const SingleEliminationFinalFixtures = () => {
     }
   }, [tournamentId]);
 
+  // Utility to get tournament draft from localStorage
+  const getTournamentDraft = () => {
+    const draft = localStorage.getItem('tournamentDraft');
+    return draft ? JSON.parse(draft) : null;
+  };
+
+  const tournamentState = location.state || getTournamentDraft();
+
+  useEffect(() => {
+    if (!tournamentState) {
+      alert('No tournament data found. Please start the tournament creation process.');
+      navigate('/');
+    }
+  }, [tournamentState, navigate]);
+
   const {
     tournamentName = "Tournament",
     currentSport = "Sport",
     matches = [],
-    tournamentId: stateTournamentId
-  } = location.state || {};
+    selectedSports = [],
+    fixtureData = {},
+    totalParticipants,
+    startDate,
+    endDate,
+    location: tournamentLocation,
+    players = [],
+    useSeeds,
+    useSpecialSeeding,
+    seedingConfiguration,
+    tournamentId: stateTournamentId,
+    // ... any other fields you want to pass
+  } = tournamentState || {};
 
   // Use stateTournamentId if available, otherwise fallback to tournamentId from useState
   useEffect(() => {
@@ -260,12 +290,29 @@ const SingleEliminationFinalFixtures = () => {
         }}
       />
       
-      <div className="relative z-10">
+      <div className="relative z-10 w-full flex flex-col">
         <Navbar />
         {/* Back Arrow */}
         <div className="absolute top-20 left-4 z-20">
           <BackArrow onClick={() => navigate('/single-elimination')} />
         </div>
+        {/* EDIT MATCHES Button */}
+        <button
+          className="absolute top-20 right-8 z-30 bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-6 rounded-xl shadow-lg transition-all duration-200"
+          onClick={() => {
+            navigate('/single-elimination', {
+              state: {
+                ...tournamentState,
+                matches,
+                players,
+                currentSport,
+                tournamentId
+              }
+            });
+          }}
+        >
+          EDIT MATCHES
+        </button>
         
         <main className="container mx-auto px-4 py-8">
           {/* Header Section */}
@@ -298,16 +345,53 @@ const SingleEliminationFinalFixtures = () => {
             <button
               onClick={async () => {
                 try {
-                  const idToUse = getTournamentId();
-                  console.log('Saving results:', { tournamentId: idToUse, matchResults });
-                  await import('../utils/api').then(({ tournamentAPI }) => tournamentAPI.saveSingleEliminationResults(idToUse, matchResults));
-                  alert('Results saved successfully!');
+                  // Build the sportsSelected array for this sport
+                  // Extract seed and specialSeed arrays from seedingConfiguration or players
+                  let seed = [];
+                  let specialSeed = [];
+                  if (tournamentState.seedingConfiguration) {
+                    // If seedingSlots present, use those
+                    if (Array.isArray(tournamentState.seedingConfiguration.seedingSlots)) {
+                      seed = tournamentState.seedingConfiguration.seedingSlots
+                        .filter(slot => slot.player)
+                        .map(slot => slot.player.name);
+                    }
+                    // If specialSlots present, use those
+                    if (Array.isArray(tournamentState.seedingConfiguration.specialSlots)) {
+                      specialSeed = tournamentState.seedingConfiguration.specialSlots
+                        .filter(slot => slot.player && slot.round)
+                        .map(slot => ({ playerName: slot.player.name, position: slot.round }));
+                    }
+                  }
+                  const seedingConfiguration = {
+                    ...tournamentState.seedingConfiguration,
+                    seed,
+                    specialSeed
+                  };
+                  const sportObj = {
+                    sportName: tournamentState.currentSport || currentSport,
+                    fixtureType: tournamentState.fixtureType || '',
+                    players: (players || []).map(p => typeof p === 'string' ? p : p.name || p),
+                    seedingConfiguration,
+                    matches: matches || [],
+                    results: matchResults || []
+                  };
+                  // Build the full tournament object
+                  const tournamentData = {
+                    name: tournamentState.name || tournamentState.tournamentName || tournamentName,
+                    image: tournamentState.image || '',
+                    startDate: tournamentState.startDate || startDate,
+                    endDate: tournamentState.endDate || endDate,
+                    location: tournamentLocation,
+                    numberOfParticipants: tournamentState.numberOfParticipants || (players ? players.length : 0),
+                    sportsSelected: [sportObj]
+                  };
+                  await tournamentAPI.create(tournamentData);
+                  alert('Results and tournament saved successfully!');
                   navigate('/tournament-summary', { 
                     state: { 
-                      tournamentName,
-                      currentSport,
-                      matchResults,
-                      tournamentId: idToUse
+                      name: tournamentData.name,
+                      sportsSelected: tournamentData.sportsSelected
                     } 
                   });
                 } catch (err) {
