@@ -1,4 +1,4 @@
-const Tournament = require('../models/TournamentModels');
+const { Tournament, SingleEliminationResult } = require('../models/TournamentModels');
 
 // Get all tournaments
 const getAllTournaments = async (req, res) => {
@@ -19,6 +19,14 @@ const createTournament = async (req, res) => {
       return res.status(400).json({ error: 'Tournament name is required' });
     }
 
+    // Merge seedingConfiguration with defaults
+    const defaultSeedingConfig = {
+      useSeeds: false,
+      useSpecialSeeding: false,
+      seedingCompleted: false
+    };
+    const seedingConfiguration = { ...defaultSeedingConfig, ...(req.body.seedingConfiguration || {}) };
+
     // Create tournament with all the data from the creation flow
     const tournamentData = {
       name: req.body.name,
@@ -30,11 +38,7 @@ const createTournament = async (req, res) => {
       location: req.body.location || 'TBD',
       totalParticipants: req.body.totalParticipants || 0,
       players: req.body.players || [],
-      seedingConfiguration: req.body.seedingConfiguration || {
-        useSeeds: false,
-        useSpecialSeeding: false,
-        seedingCompleted: false
-      }
+      seedingConfiguration
     };
 
     const tournament = new Tournament(tournamentData);
@@ -188,6 +192,33 @@ const deleteTournament = async (req, res) => {
   }
 };
 
+const saveSingleEliminationResults = async (req, res) => {
+  try {
+    const { tournamentId, results } = req.body;
+    if (!tournamentId) {
+      return res.status(400).json({ error: 'tournamentId is required' });
+    }
+    const tournament = await Tournament.findById(tournamentId);
+    if (!tournament) {
+      return res.status(404).json({ error: 'Tournament not found' });
+    }
+    tournament.singleEliminationResults.push({ results });
+    await tournament.save();
+    res.status(200).json({ message: 'Results saved', tournament });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+};
+
+const getSingleEliminationResults = async (req, res) => {
+  try {
+    const results = await SingleEliminationResult.find();
+    res.json(results);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+};
+
 module.exports = {
   getAllTournaments,
   createTournament,
@@ -196,5 +227,7 @@ module.exports = {
   deleteTournament,
   uploadPlayers,
   updateSeeding,
-  getTournamentPlayers
+  getTournamentPlayers,
+  saveSingleEliminationResults,
+  getSingleEliminationResults
 }; 

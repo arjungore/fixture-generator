@@ -147,19 +147,49 @@ const MultiSportsPage = () => {
           {tournament.selectedSports && tournament.selectedSports.length > 0 ? (
             <>
               <h2 className="text-2xl font-semibold text-gray-200 mb-6">Sports in this Tournament</h2>
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                {tournament.selectedSports.map((sport, index) => (
-                  <div key={index} className="bg-gray-800/60 rounded-lg p-4 border border-gray-700">
-                    <h3 className="text-lg font-semibold text-white mb-2">{sport}</h3>
-                    {tournament.fixtureData && tournament.fixtureData[sport] && (
-                      <div className="text-sm text-gray-300">
-                        <p>Type: {tournament.fixtureData[sport].fixtureType}</p>
-                        <p>Teams: {tournament.fixtureData[sport].numberOfTeams}</p>
-                        <p>Match: {tournament.fixtureData[sport].matchType}</p>
-                      </div>
-                    )}
-                  </div>
-                ))}
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                {tournament.selectedSports.map((sport, index) => {
+                  // Sport icon map (add more as needed)
+                  const sportIcons = {
+                    'Cricket': 'https://cdn-icons-png.flaticon.com/128/861/861512.png',
+                    'Football': 'https://cdn-icons-png.flaticon.com/128/861/861511.png',
+                    'Basketball': 'https://cdn-icons-png.flaticon.com/128/861/861510.png',
+                    'Swimming': 'https://cdn-icons-png.flaticon.com/128/861/861513.png',
+                    'Tennis': 'https://cdn-icons-png.flaticon.com/128/861/861514.png',
+                    '8 Ball Pool': 'https://cdn-icons-png.flaticon.com/128/1041/1041916.png',
+                    'Volleyball': 'https://cdn-icons-png.flaticon.com/128/861/861515.png',
+                    'Others': 'https://cdn-icons-png.flaticon.com/128/1822/1822921.png',
+                  };
+                  const icon = sportIcons[sport] || sportIcons['Others'];
+                  const fixture = tournament.fixtureData && tournament.fixtureData[sport];
+                  return (
+                    <div
+                      key={index}
+                      className="relative group bg-white/10 backdrop-blur-lg rounded-2xl p-6 border border-green-400/30 shadow-xl transition-transform duration-300 hover:scale-105 hover:shadow-2xl overflow-hidden flex flex-col items-center"
+                      style={{ minHeight: 220 }}
+                    >
+                      {/* Accent bar */}
+                      <div className="absolute left-0 top-0 h-full w-2 bg-gradient-to-b from-green-400 to-blue-400 rounded-l-2xl" />
+                      {/* Sport icon */}
+                      <img
+                        src={icon}
+                        alt={sport}
+                        className="w-14 h-14 object-contain mb-3 drop-shadow-lg bg-white/80 rounded-full p-2 border-2 border-green-300"
+                        style={{ zIndex: 1 }}
+                      />
+                      <h3 className="text-xl font-bold text-white mb-2 tracking-wide z-10">{sport}</h3>
+                      {fixture ? (
+                        <div className="flex flex-wrap gap-2 justify-center mb-2 z-10">
+                          <span className="px-3 py-1 bg-green-500/80 text-white text-xs rounded-full font-semibold shadow">{fixture.fixtureType}</span>
+                          <span className="px-3 py-1 bg-blue-500/80 text-white text-xs rounded-full font-semibold shadow">{fixture.numberOfTeams} Teams</span>
+                          <span className="px-3 py-1 bg-yellow-500/80 text-white text-xs rounded-full font-semibold shadow">{fixture.matchType}</span>
+                        </div>
+                      ) : (
+                        <div className="text-gray-300 text-sm mb-2">No fixture data</div>
+                      )}
+                    </div>
+                  );
+                })}
               </div>
             </>
           ) : (

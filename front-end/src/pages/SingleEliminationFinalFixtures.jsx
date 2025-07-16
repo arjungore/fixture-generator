@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { Calendar, Clock, Trophy, ArrowLeft, Shield } from 'lucide-react';
 import Navbar from '../components/Navbar';
 import Footer from '../components/Footer';
@@ -180,13 +180,32 @@ const MatchCard = ({ match, onUpdateResult }) => {
 
 const SingleEliminationFinalFixtures = () => {
   const location = useLocation();
+  const params = useParams();
   const navigate = useNavigate();
+  const [tournamentId, setTournamentId] = useState(location.state?.tournamentId || params.tournamentId || localStorage.getItem('tournamentId') || null);
+
+  // Helper to always get the latest tournamentId from state or localStorage
+  const getTournamentId = () => tournamentId || localStorage.getItem('tournamentId');
+
+  useEffect(() => {
+    if (tournamentId) {
+      localStorage.setItem('tournamentId', tournamentId);
+    }
+  }, [tournamentId]);
 
   const {
     tournamentName = "Tournament",
     currentSport = "Sport",
-    matches = []
+    matches = [],
+    tournamentId: stateTournamentId
   } = location.state || {};
+
+  // Use stateTournamentId if available, otherwise fallback to tournamentId from useState
+  useEffect(() => {
+    if (stateTournamentId && stateTournamentId !== tournamentId) {
+      setTournamentId(stateTournamentId);
+    }
+  }, [stateTournamentId]);
 
   const [matchResults, setMatchResults] = useState(
     matches.map(match => ({
@@ -277,15 +296,23 @@ const SingleEliminationFinalFixtures = () => {
           {/* Save Button */}
           <div className="mt-8 flex justify-end">
             <button
-              onClick={() => {
-                console.log('Match results:', matchResults);
-                navigate('/tournament-summary', { 
-                  state: { 
-                    tournamentName,
-                    currentSport,
-                    matchResults 
-                  } 
-                });
+              onClick={async () => {
+                try {
+                  const idToUse = getTournamentId();
+                  console.log('Saving results:', { tournamentId: idToUse, matchResults });
+                  await import('../utils/api').then(({ tournamentAPI }) => tournamentAPI.saveSingleEliminationResults(idToUse, matchResults));
+                  alert('Results saved successfully!');
+                  navigate('/tournament-summary', { 
+                    state: { 
+                      tournamentName,
+                      currentSport,
+                      matchResults,
+                      tournamentId: idToUse
+                    } 
+                  });
+                } catch (err) {
+                  alert('Failed to save results: ' + err.message);
+                }
               }}
               className="bg-gradient-to-r from-green-500 to-emerald-500 text-white px-8 py-3 rounded-lg font-semibold hover:from-green-600 hover:to-emerald-600 transition-all duration-300 transform hover:scale-105 shadow-lg hover:shadow-xl"
             >
