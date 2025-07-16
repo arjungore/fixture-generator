@@ -104,10 +104,11 @@ const MatchBox = ({ match, round, matchIndex, isWinnerBox = false, swappedPartic
           const participantId = `${round}-${matchIndex}-${index}`;
           const wasSwapped = swappedParticipants?.includes(participantId);
           const isByePosition = participant.isBye;
+          const participantKey = participant._id || participant.name || `${round}-${matchIndex}-${index}`;
           
           return (
             <DroppableSlot 
-              key={participantId} 
+              key={participantKey}
               id={participantId}
               isByePosition={isByePosition}
             >
@@ -778,7 +779,7 @@ const SingleEliminationPage = () => {
                   minWidth: roundStructure.length > 4 ? `${roundStructure.length * 300}px` : '100%'
                 }}>
                   {roundStructure.map((round, index) => (
-                    <div key={index} className="text-white py-4 px-6 text-center font-semibold text-lg">
+                    <div key={round.key || index} className="text-white py-4 px-6 text-center font-semibold text-lg">
                       {round.name}
                     </div>
                   ))}
@@ -816,7 +817,7 @@ const SingleEliminationPage = () => {
                           <AnimatePresence>
                             {matches[round.key]?.map((match, index) => (
                               <div 
-                                key={index} 
+                                key={match.id || `${round.key}-match-${index}`}
                                 className="flex justify-center items-center relative"
                                 style={{ height: `${matchHeight}px` }}
                               >
