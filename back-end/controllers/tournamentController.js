@@ -1,4 +1,4 @@
-const { Tournament, SingleEliminationResult } = require('../models/TournamentModels');
+const { Tournament } = require('../models/TournamentModels');
 
 // Get all tournaments
 const getAllTournaments = async (req, res) => {
@@ -14,33 +14,18 @@ const getAllTournaments = async (req, res) => {
 // Create a new tournament
 const createTournament = async (req, res) => {
   try {
-    // Add validation logic here
     if (!req.body.name) {
       return res.status(400).json({ error: 'Tournament name is required' });
     }
-
-    // Merge seedingConfiguration with defaults
-    const defaultSeedingConfig = {
-      useSeeds: false,
-      useSpecialSeeding: false,
-      seedingCompleted: false
-    };
-    const seedingConfiguration = { ...defaultSeedingConfig, ...(req.body.seedingConfiguration || {}) };
-
-    // Create tournament with all the data from the creation flow
     const tournamentData = {
       name: req.body.name,
-      image: req.body.image || 'https://5.imimg.com/data5/ANDROID/Default/2024/7/438077093/TS/WM/ZX/163043379/product-jpeg.jpg',
-      selectedSports: req.body.selectedSports || [],
-      fixtureData: req.body.fixtureData || {},
-      startDate: req.body.startDate || new Date(),
-      endDate: req.body.endDate || new Date(Date.now() + 7 * 24 * 60 * 60 * 1000), // 1 week from now
-      location: req.body.location || 'TBD',
-      totalParticipants: req.body.totalParticipants || 0,
-      players: req.body.players || [],
-      seedingConfiguration
+      image: req.body.image,
+      startDate: req.body.startDate,
+      endDate: req.body.endDate,
+      location: req.body.location,
+      numberOfParticipants: req.body.numberOfParticipants,
+      sportsSelected: req.body.sportsSelected || []
     };
-
     const tournament = new Tournament(tournamentData);
     await tournament.save();
     res.status(201).json(tournament);
@@ -192,33 +177,6 @@ const deleteTournament = async (req, res) => {
   }
 };
 
-const saveSingleEliminationResults = async (req, res) => {
-  try {
-    const { tournamentId, results } = req.body;
-    if (!tournamentId) {
-      return res.status(400).json({ error: 'tournamentId is required' });
-    }
-    const tournament = await Tournament.findById(tournamentId);
-    if (!tournament) {
-      return res.status(404).json({ error: 'Tournament not found' });
-    }
-    tournament.singleEliminationResults.push({ results });
-    await tournament.save();
-    res.status(200).json({ message: 'Results saved', tournament });
-  } catch (err) {
-    res.status(500).json({ error: err.message });
-  }
-};
-
-const getSingleEliminationResults = async (req, res) => {
-  try {
-    const results = await SingleEliminationResult.find();
-    res.json(results);
-  } catch (err) {
-    res.status(500).json({ error: err.message });
-  }
-};
-
 module.exports = {
   getAllTournaments,
   createTournament,
@@ -227,7 +185,5 @@ module.exports = {
   deleteTournament,
   uploadPlayers,
   updateSeeding,
-  getTournamentPlayers,
-  saveSingleEliminationResults,
-  getSingleEliminationResults
+  getTournamentPlayers
 }; 

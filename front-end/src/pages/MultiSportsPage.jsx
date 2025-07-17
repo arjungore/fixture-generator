@@ -144,12 +144,11 @@ const MultiSportsPage = () => {
         </div>
         {/* Sports section */}
         <div className="max-w-4xl mx-auto px-4 pb-16 text-center flex-1">
-          {tournament.selectedSports && tournament.selectedSports.length > 0 ? (
+          {tournament.sportsSelected && tournament.sportsSelected.length > 0 ? (
             <>
               <h2 className="text-2xl font-semibold text-gray-200 mb-6">Sports in this Tournament</h2>
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                {tournament.selectedSports.map((sport, index) => {
-                  // Sport icon map (add more as needed)
+                {tournament.sportsSelected.map((sportObj, index) => {
                   const sportIcons = {
                     'Cricket': 'https://cdn-icons-png.flaticon.com/128/861/861512.png',
                     'Football': 'https://cdn-icons-png.flaticon.com/128/861/861511.png',
@@ -160,33 +159,44 @@ const MultiSportsPage = () => {
                     'Volleyball': 'https://cdn-icons-png.flaticon.com/128/861/861515.png',
                     'Others': 'https://cdn-icons-png.flaticon.com/128/1822/1822921.png',
                   };
-                  const icon = sportIcons[sport] || sportIcons['Others'];
-                  const fixture = tournament.fixtureData && tournament.fixtureData[sport];
+                  const icon = sportIcons[sportObj.sportName] || sportIcons['Others'];
                   return (
                     <div
                       key={index}
-                      className="relative group bg-white/10 backdrop-blur-lg rounded-2xl p-6 border border-green-400/30 shadow-xl transition-transform duration-300 hover:scale-105 hover:shadow-2xl overflow-hidden flex flex-col items-center"
+                      className="relative group bg-white/10 backdrop-blur-lg rounded-2xl p-6 border border-green-400/30 shadow-xl transition-transform duration-300 hover:scale-105 hover:shadow-2xl overflow-hidden flex flex-col items-center cursor-pointer"
                       style={{ minHeight: 220 }}
+                      onClick={() => {
+                        navigate('/single-elimination-finals', {
+                          state: {
+                            name: tournament.name,
+                            image: tournament.image,
+                            startDate: tournament.startDate,
+                            endDate: tournament.endDate,
+                            location: tournament.location,
+                            numberOfParticipants: tournament.numberOfParticipants,
+                            ...sportObj,
+                            tournamentId: tournamentId
+                          }
+                        });
+                      }}
                     >
                       {/* Accent bar */}
                       <div className="absolute left-0 top-0 h-full w-2 bg-gradient-to-b from-green-400 to-blue-400 rounded-l-2xl" />
                       {/* Sport icon */}
                       <img
                         src={icon}
-                        alt={sport}
+                        alt={sportObj.sportName}
                         className="w-14 h-14 object-contain mb-3 drop-shadow-lg bg-white/80 rounded-full p-2 border-2 border-green-300"
                         style={{ zIndex: 1 }}
                       />
-                      <h3 className="text-xl font-bold text-white mb-2 tracking-wide z-10">{sport}</h3>
-                      {fixture ? (
-                        <div className="flex flex-wrap gap-2 justify-center mb-2 z-10">
-                          <span className="px-3 py-1 bg-green-500/80 text-white text-xs rounded-full font-semibold shadow">{fixture.fixtureType}</span>
-                          <span className="px-3 py-1 bg-blue-500/80 text-white text-xs rounded-full font-semibold shadow">{fixture.numberOfTeams} Teams</span>
-                          <span className="px-3 py-1 bg-yellow-500/80 text-white text-xs rounded-full font-semibold shadow">{fixture.matchType}</span>
-                        </div>
-                      ) : (
-                        <div className="text-gray-300 text-sm mb-2">No fixture data</div>
-                      )}
+                      <h3 className="text-xl font-bold text-white mb-2 tracking-wide z-10">{sportObj.sportName}</h3>
+                      <div className="flex flex-wrap gap-2 justify-center mb-2 z-10">
+                        <span className="px-3 py-1 bg-green-500/80 text-white text-xs rounded-full font-semibold shadow">{sportObj.fixtureType}</span>
+                        <span className="px-3 py-1 bg-blue-500/80 text-white text-xs rounded-full font-semibold shadow">{sportObj.players?.length || 0} Players</span>
+                        {sportObj.matchType && (
+                          <span className="px-3 py-1 bg-yellow-500/80 text-white text-xs rounded-full font-semibold shadow">{sportObj.matchType}</span>
+                        )}
+                      </div>
                     </div>
                   );
                 })}
