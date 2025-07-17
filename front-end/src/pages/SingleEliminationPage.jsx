@@ -1,10 +1,11 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { Share2, Download, Trophy, ChevronRight } from 'lucide-react';
 import Navbar from '../components/Navbar';
 import ShareModal from '../components/ShareModal';
 import html2canvas from 'html2canvas';
 import jsPDF from 'jspdf';
+import { tournamentAPI } from '../utils/api';
 import {
   DndContext,
   DragOverlay,
@@ -103,10 +104,11 @@ const MatchBox = ({ match, round, matchIndex, isWinnerBox = false, swappedPartic
           const participantId = `${round}-${matchIndex}-${index}`;
           const wasSwapped = swappedParticipants?.includes(participantId);
           const isByePosition = participant.isBye;
-
+          const participantKey = participant._id || participant.name || `${round}-${matchIndex}-${index}`;
+          
           return (
             <DroppableSlot 
-              key={participantId} 
+              key={participantKey}
               id={participantId}
               isByePosition={isByePosition}
             >
@@ -142,6 +144,7 @@ const MatchBox = ({ match, round, matchIndex, isWinnerBox = false, swappedPartic
 
 const SingleEliminationPage = () => {
   const location = useLocation();
+  const params = useParams();
   const navigate = useNavigate();
   const [isShareModalOpen, setIsShareModalOpen] = useState(false);
   const contentRef = useRef(null);
@@ -150,6 +153,20 @@ const SingleEliminationPage = () => {
   const [matches, setMatches] = useState({});
   const [roundStructure, setRoundStructure] = useState([]);
   const [numberOfByes, setNumberOfByes] = useState(0);
+  const [tournamentPlayers, setTournamentPlayers] = useState([]);
+  const [loadingPlayers, setLoadingPlayers] = useState(false);
+  const [tournamentId, setTournamentId] = useState(location.state?.tournamentId || params.tournamentId || localStorage.getItem('tournamentId') || null);
+
+  // Force tournamentId into localStorage immediately if it exists
+  if (tournamentId) {
+    localStorage.setItem('tournamentId', tournamentId);
+  }
+
+  useEffect(() => {
+    if (tournamentId) {
+      localStorage.setItem('tournamentId', tournamentId);
+    }
+  }, [tournamentId]);
 
   const sensors = useSensors(
     useSensor(MouseSensor, {
@@ -172,7 +189,7 @@ const SingleEliminationPage = () => {
     fixtureType = "Single Elimination",
     numberOfPlayers = "16",
     seeds = "No",
-    players = []
+    players = [],
   } = location.state || {};
 
   // Function to shuffle array (Fisher-Yates shuffle)
@@ -188,14 +205,14 @@ const SingleEliminationPage = () => {
   // Function to calculate tournament structure
   const calculateTournamentStructure = (playerCount) => {
     if (playerCount < 2) return [];
-
+    
     // Find next power of 2
     const nextPowerOf2 = Math.pow(2, Math.ceil(Math.log2(playerCount)));
-
+    
     const structure = [];
     let currentRoundSize = nextPowerOf2;
     let roundNumber = 1;
-
+    
     while (currentRoundSize > 1) {
       let roundName;
       if (currentRoundSize === 2) {
@@ -213,17 +230,17 @@ const SingleEliminationPage = () => {
       } else {
         roundName = `Round ${roundNumber}`;
       }
-
+      
       structure.push({
         key: `round${roundNumber}`,
         name: roundName,
         matches: currentRoundSize / 2
       });
-
+      
       currentRoundSize = currentRoundSize / 2;
       roundNumber++;
     }
-
+    
     return structure;
   };
 
@@ -265,212 +282,301 @@ const SingleEliminationPage = () => {
   }
 
   const generateBracket = (playersList) => {
-    if (!playersList || playersList.length === 0) {
-      return {};
-    }
-
-    // Calculate the actual number of active players
-    const actualPlayerCount = playersList.length;
-
-    // Separate seeded and unseeded players
-    const seededPlayers = playersList.filter(p => p.seed && !p.isBye).sort((a, b) => a.seed - b.seed);
-    const specialSeededPlayers = playersList.filter(p => p.specialSeed && !p.seed && !p.isBye);
-    const unseededPlayers = playersList.filter(p => !p.seed && !p.specialSeed && !p.isBye);
-
-    // Shuffle unseeded players to randomize their placement
-    const shuffledUnseeded = shuffleArray(unseededPlayers);
-
-    // Calculate tournament structure
-    const structure = calculateTournamentStructure(actualPlayerCount);
-    setRoundStructure(structure);
-
-    // Calculate number of byes needed
-    const nextPowerOf2 = Math.pow(2, Math.ceil(Math.log2(actualPlayerCount)));
-    const numByes = nextPowerOf2 - actualPlayerCount;
-    setNumberOfByes(numByes);
-
-    // Create array of all matches for the first round
-    const totalFirstRoundMatches = nextPowerOf2 / 2;
-    const firstRoundMatches = new Array(totalFirstRoundMatches);
-
-    // Initialize matches array with empty matches
-    for (let i = 0; i < totalFirstRoundMatches; i++) {
-      firstRoundMatches[i] = {
-        title: `Match ${i + 1}`,
-        participants: [null, null],
-        matchIndex: i
-      };
-    }
-
-    // Function to get optimal seeding positions based on number of seeds
-    const getSeedPositions = (numSeeds, totalMatches) => {
-      const positions = [];
-      const upperHalf = Math.floor(totalMatches / 2);
-
-      // For 2 seeds: Place in opposite halves to meet in finals
-      if (numSeeds >= 1) positions.push(0); // First seed in first match
-      if (numSeeds >= 2) positions.push(totalMatches - 1); // Second seed in last match
-
-      // For 3-4 seeds: Place to meet in semifinals
-      if (numSeeds >= 3) positions.push(upperHalf); // Third seed in middle section
-      if (numSeeds >= 4) positions.push(upperHalf - 1); // Fourth seed in middle section
-
-      // For 5-8 seeds: Place to meet in quarter-finals
-      if (numSeeds >= 5) positions.push(Math.floor(upperHalf / 2));
-      if (numSeeds >= 6) positions.push(totalMatches - 1 - Math.floor(upperHalf / 2));
-      if (numSeeds >= 7) positions.push(upperHalf + Math.floor(upperHalf / 2));
-      if (numSeeds >= 8) positions.push(upperHalf - 1 - Math.floor(upperHalf / 2));
-
-      return positions;
-    };
-
-    // STEP 1: Place BYEs first
-    const byePositions = [];
-    if (numByes > 0) {
-      // Define the bye placement order for a 16-match bracket
-      const byePlacementOrder = [
-        totalFirstRoundMatches - 1,  // Match 16 (last match)
-        0,                           // Match 1 (first match)
-        Math.floor(totalFirstRoundMatches / 2),      // Match 9 (middle lower half)
-        Math.floor(totalFirstRoundMatches / 2) - 1,  // Match 8 (middle upper half)
-        totalFirstRoundMatches - 2,  // Match 15 (second to last match)
-        1,                           // Match 2 (second match)
-        Math.floor(totalFirstRoundMatches / 2) + 1,  // Match 10 (middle lower half + 1)
-        Math.floor(totalFirstRoundMatches / 2) - 2,  // Match 7 (middle upper half - 1)
-        totalFirstRoundMatches - 3,  // Match 14
-        2,                           // Match 3
-        Math.floor(totalFirstRoundMatches / 2) + 2,  // Match 11
-        Math.floor(totalFirstRoundMatches / 2) - 3,  // Match 6
-        totalFirstRoundMatches - 4,  // Match 13
-        3,                           // Match 4
-        Math.floor(totalFirstRoundMatches / 2) + 3,  // Match 12
-        Math.floor(totalFirstRoundMatches / 2) - 4   // Match 5
-      ];
-
-      // Place byes according to the defined order
-      for (let i = 0; i < Math.min(numByes, byePlacementOrder.length); i++) {
-        const matchIndex = byePlacementOrder[i];
-        byePositions.push(matchIndex);
-        firstRoundMatches[matchIndex].participants[1] = { name: 'BYE', isBye: true };
-      }
-    }
-
-    // STEP 2: Place seeded players
-    const seedPositions = getSeedPositions(seededPlayers.length, totalFirstRoundMatches);
-    seededPlayers.forEach((player, idx) => {
-      if (idx < seedPositions.length) {
-        const matchIndex = seedPositions[idx];
-        // Place seeded player in position 0 if position 1 has a BYE, otherwise in position 0
-        firstRoundMatches[matchIndex].participants[0] = player;
-      }
-    });
-
-    // STEP 3: Place remaining players (special seeded + unseeded)
-    const remainingPlayers = [...specialSeededPlayers, ...shuffledUnseeded];
-    let remainingPlayerIndex = 0;
-
-    // Fill remaining positions in matches
-    for (let i = 0; i < totalFirstRoundMatches; i++) {
-      const match = firstRoundMatches[i];
-
-      // Fill position 0 if empty
-      if (match.participants[0] === null && remainingPlayerIndex < remainingPlayers.length) {
-        match.participants[0] = remainingPlayers[remainingPlayerIndex++];
+    try {
+      if (!playersList || playersList.length === 0) {
+        return {};
       }
 
-      // Fill position 1 if empty (not a BYE)
-      if (match.participants[1] === null && remainingPlayerIndex < remainingPlayers.length) {
-        match.participants[1] = remainingPlayers[remainingPlayerIndex++];
-      }
-    }
+      // Calculate the actual number of active players
+      const actualPlayerCount = playersList.length;
+      
+      // Separate seeded and unseeded players with safety checks
+      const seededPlayers = playersList.filter(p => p && p.seed && !p.isBye).sort((a, b) => a.seed - b.seed);
+      const specialSeededPlayers = playersList.filter(p => p && p.specialSeed && !p.seed && !p.isBye);
+      const unseededPlayers = playersList.filter(p => p && !p.seed && !p.specialSeed && !p.isBye);
 
-    // Generate bracket based on structure
-    const bracket = {};
+      // Shuffle unseeded players to randomize their placement
+      const shuffledUnseeded = shuffleArray(unseededPlayers);
 
-    structure.forEach((round, roundIndex) => {
-      if (roundIndex === 0) {
-        // First round - use our prepared matches
-        bracket[round.key] = firstRoundMatches;
-      } else {
-        // Subsequent rounds - winners from previous round
-        const previousRoundKey = structure[roundIndex - 1].key;
-        const previousMatches = bracket[previousRoundKey];
+      // Calculate tournament structure
+      const structure = calculateTournamentStructure(actualPlayerCount);
+      setRoundStructure(structure);
+
+      // Calculate number of byes needed
+      const nextPowerOf2 = Math.pow(2, Math.ceil(Math.log2(actualPlayerCount)));
+      const numByes = nextPowerOf2 - actualPlayerCount;
+      setNumberOfByes(numByes);
+
+      // Initialize bracket object
+      const bracket = {};
+
+      // Create all rounds first
+      structure.forEach((round, roundIndex) => {
         const roundMatches = [];
-
-        for (let i = 0; i < previousMatches.length; i += 2) {
-          const matchNumber = Math.floor(i / 2) + 1;
+        for (let i = 0; i < round.matches; i++) {
           let totalPreviousMatches = 0;
-
-          // Calculate total matches from all previous rounds
           for (let j = 0; j < roundIndex; j++) {
             totalPreviousMatches += structure[j].matches;
           }
-
-          const globalMatchNumber = totalPreviousMatches + matchNumber;
-
-          // Check if either match had a BYE
-          const match1 = previousMatches[i];
-          const match2 = previousMatches[i + 1];
-
-          // Function to determine the winner text for a match
-          const getWinnerText = (match, matchNumber) => {
-            // If it's from round 1 and has a BYE, return the non-BYE player
-            if (roundIndex === 1 && match.participants.some(p => p.isBye)) {
-              const winner = match.participants.find(p => !p.isBye);
-              return winner ? winner : { name: `Winner of match ${matchNumber}`, isBye: false };
-            }
-            // Otherwise return the standard "Winner of match X" text
-            return { name: `Winner of match ${match.title.split(' ')[1]}`, isBye: false };
-          };
-
-          const participant1 = getWinnerText(match1, match1.title.split(' ')[1]);
-          const participant2 = getWinnerText(match2, match2.title.split(' ')[1]);
-
+          const globalMatchNumber = totalPreviousMatches + i + 1;
+          
           roundMatches.push({
             title: `Match ${globalMatchNumber}`,
-            participants: [participant1, participant2]
+            participants: [
+              { name: `TBD`, isBye: false },
+              { name: `TBD`, isBye: false }
+            ]
+          });
+        }
+        bracket[round.key] = roundMatches;
+      });
+
+      // Function to place special seeded players in their target rounds
+      const placeSpecialSeededPlayers = () => {
+        specialSeededPlayers.forEach(player => {
+          if (!player.specialSeedRound) return;
+          
+          const targetRoundKey = getRoundKeyFromSpecialSeedRound(structure, player.specialSeedRound);
+          if (targetRoundKey && bracket[targetRoundKey]) {
+            // Find an empty slot in the target round
+            const targetRound = bracket[targetRoundKey];
+            for (let i = 0; i < targetRound.length; i++) {
+              const match = targetRound[i];
+              for (let j = 0; j < match.participants.length; j++) {
+                if (match.participants[j].name === 'TBD') {
+                  match.participants[j] = { ...player, isBye: false };
+                  console.log(`Placed ${player.name} in ${player.specialSeedRound} - Match ${i + 1}, Slot ${j + 1}`);
+                  return; // Move to next special seeded player
+                }
+              }
+            }
+          }
+        });
+      };
+
+      // Function to get round key from special seed round name
+      const getRoundKeyFromSpecialSeedRound = (structure, roundName) => {
+        if (!roundName || !structure) return null;
+        const lower = roundName.toLowerCase();
+        
+        for (const round of structure) {
+          if (!round || !round.name) continue;
+          const roundLower = round.name.toLowerCase();
+          if (
+            (lower === 'finals' && roundLower.includes('finals')) ||
+            (lower === 'semifinals' && roundLower.includes('semi')) ||
+            (lower === 'quarterfinals' && roundLower.includes('quarter')) ||
+            (lower === 'ro16' && roundLower.includes('16')) ||
+            (lower === 'ro32' && roundLower.includes('32')) ||
+            (lower === 'ro64' && roundLower.includes('64')) ||
+            (lower === 'ro128' && roundLower.includes('128'))
+          ) {
+            return round.key;
+          }
+        }
+        return null;
+      };
+
+      // Only populate first round with regular players (seeded + unseeded)
+      if (structure.length > 0 && bracket[structure[0].key]) {
+        const firstRound = bracket[structure[0].key];
+        const totalFirstRoundMatches = firstRound.length;
+        
+        // Reset first round participants
+        firstRound.forEach(match => {
+          if (match && match.participants) {
+            match.participants = [null, null];
+          }
+        });
+
+        // Function to get optimal seeding positions
+        const getSeedPositions = (numSeeds, totalMatches) => {
+          const positions = [];
+          const upperHalf = Math.floor(totalMatches / 2);
+
+          if (numSeeds >= 1) positions.push(0);
+          if (numSeeds >= 2) positions.push(totalMatches - 1);
+          if (numSeeds >= 3) positions.push(upperHalf);
+          if (numSeeds >= 4) positions.push(upperHalf - 1);
+          if (numSeeds >= 5) positions.push(Math.floor(upperHalf / 2));
+          if (numSeeds >= 6) positions.push(totalMatches - 1 - Math.floor(upperHalf / 2));
+          if (numSeeds >= 7) positions.push(upperHalf + Math.floor(upperHalf / 2));
+          if (numSeeds >= 8) positions.push(upperHalf - 1 - Math.floor(upperHalf / 2));
+          
+          return positions;
+        };
+
+        // Place BYEs first
+        if (numByes > 0) {
+          const byePlacementOrder = [
+            totalFirstRoundMatches - 1, 0, 
+            Math.floor(totalFirstRoundMatches / 2), 
+            Math.floor(totalFirstRoundMatches / 2) - 1,
+            totalFirstRoundMatches - 2, 1,
+            Math.floor(totalFirstRoundMatches / 2) + 1,
+            Math.floor(totalFirstRoundMatches / 2) - 2
+          ];
+
+          for (let i = 0; i < numByes && i < byePlacementOrder.length; i++) {
+            const matchIndex = byePlacementOrder[i];
+            const participantIndex = Math.random() < 0.5 ? 0 : 1;
+            
+            if (firstRound[matchIndex] && firstRound[matchIndex].participants && !firstRound[matchIndex].participants[participantIndex]) {
+              firstRound[matchIndex].participants[participantIndex] = { name: 'BYE', isBye: true };
+            }
+          }
+        }
+
+        // Place seeded players
+        if (seededPlayers.length > 0) {
+          const seedPositions = getSeedPositions(seededPlayers.length, totalFirstRoundMatches * 2);
+          seededPlayers.forEach((player, index) => {
+            if (index < seedPositions.length) {
+              const position = seedPositions[index];
+              const matchIndex = Math.floor(position / 2);
+              const participantIndex = position % 2;
+              
+              if (firstRound[matchIndex] && firstRound[matchIndex].participants && !firstRound[matchIndex].participants[participantIndex]) {
+                firstRound[matchIndex].participants[participantIndex] = { ...player, isBye: false };
+              }
+            }
           });
         }
 
-        bracket[round.key] = roundMatches;
-      }
-    });
+        // Fill remaining slots with unseeded players
+        let unseededIndex = 0;
+        for (let i = 0; i < totalFirstRoundMatches; i++) {
+          if (!firstRound[i] || !firstRound[i].participants) continue;
+          for (let j = 0; j < 2; j++) {
+            if (!firstRound[i].participants[j] && unseededIndex < shuffledUnseeded.length) {
+              firstRound[i].participants[j] = { ...shuffledUnseeded[unseededIndex], isBye: false };
+              unseededIndex++;
+            }
+          }
+        }
 
-    return bracket;
+        // Fill any remaining empty slots with placeholder
+        for (let i = 0; i < totalFirstRoundMatches; i++) {
+          if (!firstRound[i] || !firstRound[i].participants) continue;
+          for (let j = 0; j < 2; j++) {
+            if (!firstRound[i].participants[j]) {
+              firstRound[i].participants[j] = { name: 'TBD', isBye: false };
+            }
+          }
+        }
+      }
+
+      // Place special seeded players in their target rounds
+      placeSpecialSeededPlayers();
+
+      // Update later rounds to show "Winner of Match X" for non-special seeded slots
+      structure.forEach((round, roundIndex) => {
+        if (roundIndex > 0 && bracket[round.key] && bracket[structure[roundIndex - 1].key]) {
+          const currentRound = bracket[round.key];
+          const previousRound = bracket[structure[roundIndex - 1].key];
+          
+          currentRound.forEach((match, matchIndex) => {
+            if (!match || !match.participants) return;
+            match.participants.forEach((participant, participantIndex) => {
+              // Only update if it's still TBD (not a special seeded player)
+              if (participant && participant.name === 'TBD') {
+                const previousMatchIndex1 = matchIndex * 2;
+                const previousMatchIndex2 = matchIndex * 2 + 1;
+                
+                if (participantIndex === 0 && previousRound[previousMatchIndex1]) {
+                  match.participants[participantIndex] = { 
+                    name: `Winner of ${previousRound[previousMatchIndex1].title}`, 
+                    isBye: false 
+                  };
+                } else if (participantIndex === 1 && previousRound[previousMatchIndex2]) {
+                  match.participants[participantIndex] = { 
+                    name: `Winner of ${previousRound[previousMatchIndex2].title}`, 
+                    isBye: false 
+                  };
+                }
+              }
+            });
+          });
+        }
+      });
+
+      return bracket;
+    } catch (error) {
+      console.error('Error generating bracket:', error);
+      return {};
+    }
   };
 
-  // Initialize bracket when component mounts or players change
+  // Load players from database when component mounts
   useEffect(() => {
-    const bracket = generateBracket(players);
-    setMatches(bracket);
-  }, [players]);
+    const loadPlayersFromDatabase = async () => {
+      try {
+        if (tournamentId) {
+          setLoadingPlayers(true);
+          try {
+            const response = await tournamentAPI.getPlayers(tournamentId);
+            if (response && response.players && response.players.length > 0) {
+              setTournamentPlayers(response.players);
+            } else {
+              setTournamentPlayers(players || []);
+            }
+          } catch (error) {
+            console.error('Error loading players from database:', error);
+            setTournamentPlayers(players || []);
+          }
+          setLoadingPlayers(false);
+        } else {
+          setTournamentPlayers(players || []);
+        }
+      } catch (error) {
+        console.error('Error in loadPlayersFromDatabase:', error);
+        setTournamentPlayers(players || []);
+        setLoadingPlayers(false);
+      }
+    };
+
+    loadPlayersFromDatabase();
+  }, [tournamentId, players]);
+
+  // Initialize bracket when players are loaded
+  useEffect(() => {
+    try {
+      const playersToUse = (tournamentPlayers && tournamentPlayers.length > 0) ? tournamentPlayers : (players || []);
+      const bracket = generateBracket(playersToUse);
+      setMatches(bracket || {});
+    } catch (error) {
+      console.error('Error generating bracket:', error);
+      setMatches({});
+    }
+    // eslint-disable-next-line
+  }, [tournamentPlayers, players]);
 
   const handleDragStart = (event) => {
     const { active } = event;
     const [round, matchIndex, participantIndex] = active.id.split('-');
     const participant = matches[round]?.[parseInt(matchIndex)]?.participants[parseInt(participantIndex)];
-
+    
     // Prevent dragging if participant is BYE
     if (participant?.isBye) {
       event.preventDefault();
       return;
     }
-
+    
     setActiveDragId(active.id);
     setSwappedParticipants([]);
   };
 
   const handleDragEnd = (event) => {
     const { active, over } = event;
-
+    
     if (over && active.id !== over.id) {
       const [activeRound, activeMatch, activeIndex] = active.id.split('-');
       const [overRound, overMatch, overIndex] = over.id.split('-');
-
+      
       // Get participants involved in the swap
       const activeParticipant = matches[activeRound][parseInt(activeMatch)].participants[parseInt(activeIndex)];
       const overParticipant = matches[overRound][parseInt(overMatch)].participants[parseInt(overIndex)];
-
+      
       // Only allow swapping within the same round and prevent swapping with BYE positions
       if (activeRound === overRound && !activeParticipant.isBye && !overParticipant.isBye) {
         const newMatches = { ...matches };
@@ -478,18 +584,18 @@ const SingleEliminationPage = () => {
         newMatches[activeRound][parseInt(activeMatch)].participants[parseInt(activeIndex)] = 
           newMatches[overRound][parseInt(overMatch)].participants[parseInt(overIndex)];
         newMatches[overRound][parseInt(overMatch)].participants[parseInt(overIndex)] = temp;
-
+        
         setMatches(newMatches);
         // Set the swapped participants for animation
         setSwappedParticipants([active.id, over.id]);
-
+        
         // Clear the swapped participants after animation
         setTimeout(() => {
           setSwappedParticipants([]);
         }, 500);
       }
     }
-
+    
     setActiveDragId(null);
   };
 
@@ -510,10 +616,10 @@ const SingleEliminationPage = () => {
 
       const imgWidth = 210;
       const imgHeight = (canvas.height * imgWidth) / canvas.width;
-
+      
       const pdf = new jsPDF('p', 'mm', 'a4');
       pdf.addImage(canvas.toDataURL('image/png'), 'PNG', 0, 0, imgWidth, imgHeight);
-
+      
       pdf.save(`${tournamentName}-${fixtureType}.pdf`);
     } catch (error) {
       console.error('Error generating PDF:', error);
@@ -535,6 +641,21 @@ const SingleEliminationPage = () => {
   const getConnectorHeight = (roundIndex) => {
     return getMatchHeight(roundIndex) / 2;
   };
+
+  // Show loading state if players are being loaded from database
+  if (loadingPlayers) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100 flex items-center justify-center">
+        <div className="text-center">
+          <div className="text-2xl font-bold mb-4">Loading tournament players...</div>
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto"></div>
+        </div>
+      </div>
+    );
+  }
+
+  // Use database players if available, otherwise fall back to passed players
+  const playersToDisplay = tournamentPlayers.length > 0 ? tournamentPlayers : players;
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100">
@@ -561,11 +682,11 @@ const SingleEliminationPage = () => {
               </div>
               <div className="space-y-2">
                 <label className="text-sm font-medium text-gray-500">Number of Players</label>
-                <div className="text-xl font-bold text-gray-800">{players.length}</div>
+                <div className="text-xl font-bold text-gray-800">{playersToDisplay.length}</div>
               </div>
               <div className="space-y-2">
                 <label className="text-sm font-medium text-gray-500">Seeds</label>
-                <div className="text-xl font-bold text-gray-800">{players.some(p => p.seed) ? 'Yes' : 'No'}</div>
+                <div className="text-xl font-bold text-gray-800">{playersToDisplay.some(p => p.seed) ? 'Yes' : 'No'}</div>
               </div>
             </div>
 
@@ -658,12 +779,12 @@ const SingleEliminationPage = () => {
                   minWidth: roundStructure.length > 4 ? `${roundStructure.length * 300}px` : '100%'
                 }}>
                   {roundStructure.map((round, index) => (
-                    <div key={index} className="text-white py-4 px-6 text-center font-semibold text-lg">
+                    <div key={round.key || index} className="text-white py-4 px-6 text-center font-semibold text-lg">
                       {round.name}
                     </div>
                   ))}
                 </div>
-
+                
                 <div className="flex justify-between items-start gap-8 p-8 relative" style={{
                   minWidth: roundStructure.length > 4 ? `${roundStructure.length * 300}px` : '100%'
                 }}>
@@ -672,7 +793,7 @@ const SingleEliminationPage = () => {
                     const columnHeight = getColumnHeight();
                     const matchHeight = getMatchHeight(roundIndex);
                     const connectorHeight = getConnectorHeight(roundIndex);
-
+                    
                     return (
                       <div 
                         key={round.key}
@@ -696,7 +817,7 @@ const SingleEliminationPage = () => {
                           <AnimatePresence>
                             {matches[round.key]?.map((match, index) => (
                               <div 
-                                key={index} 
+                                key={match.id || `${round.key}-match-${index}`}
                                 className="flex justify-center items-center relative"
                                 style={{ height: `${matchHeight}px` }}
                               >
@@ -769,20 +890,20 @@ const SingleEliminationPage = () => {
           </DndContext>
 
           {/* Confirm Fixture Button */}
-          <div className="flex justify-end mt-12">
+          <div className="flex justify-end mt-12 gap-4">
             <button
               className="px-8 py-4 bg-[#95C11F] text-white rounded-xl font-semibold hover:bg-[#86ae1b] transition-all duration-300 transform hover:scale-105 shadow-xl flex items-center gap-3"
               onClick={() => {
                 // Convert matches data to final fixtures format
                 const allMatches = [];
                 let matchId = 1;
-
+                
                 roundStructure.forEach((round) => {
-                  matches[round.key]?.forEach((match, i) => {
+                  matches[round.key]?.forEach((match) => {
                     allMatches.push({
                       id: matchId,
-                      team1: match.participants[0]?.name || 'TBD',
-                      team2: match.participants[1]?.name || 'TBD',
+                      team1: match.participants[0].name,
+                      team2: match.participants[1].name,
                       date: new Date(Date.now() + ((matchId - 1) * 24 * 60 * 60 * 1000)).toISOString().split('T')[0],
                       time: '14:00',
                       result: 'TBD',
@@ -793,12 +914,29 @@ const SingleEliminationPage = () => {
                 });
 
                 // Navigate to single elimination finals page with the tournament data
+                const fullTournamentData = {
+                  name: location.state?.name || location.state?.tournamentName || tournamentName,
+                  selectedSports: location.state?.selectedSports || [],
+                  image: location.state?.image || '',
+                  fixtureData: location.state?.fixtureData || {},
+                  fixtureType: location.state?.fixtureType || fixtureType,
+                  numberOfPlayers: location.state?.numberOfPlayers || players.length,
+                  matchType: location.state?.matchType || '',
+                  players: location.state?.players || players,
+                  seedingConfiguration: location.state?.seedingConfiguration || {},
+                  useSeeds: location.state?.useSeeds || false,
+                  useSpecialSeeding: location.state?.useSpecialSeeding || false,
+                  totalParticipants: location.state?.totalParticipants || players.length,
+                  startDate: location.state?.startDate || '',
+                  endDate: location.state?.endDate || '',
+                  location: location.state?.location || '',
+                  currentSport: location.state?.currentSport || sport,
+                  matches: allMatches,
+                  tournamentId
+                };
+                localStorage.setItem('tournamentDraft', JSON.stringify(fullTournamentData));
                 navigate('/single-elimination-finals', {
-                  state: {
-                    tournamentName,
-                    currentSport: sport,
-                    matches: allMatches
-                  }
+                  state: fullTournamentData
                 });
               }}
             >
