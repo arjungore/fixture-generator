@@ -244,24 +244,6 @@ const SingleEliminationPage = () => {
     return structure;
   };
 
-  // Function to generate standard seed positions for a single elimination bracket
-  function getStandardSeedPositions(numSeeds, totalSlots) {
-    // Standard bracket positions for up to 16 seeds
-    // (for more, this should be extended)
-    const positions = [
-      0, // 1st seed
-      totalSlots - 1, // 2nd seed
-      totalSlots / 2, // 3rd seed
-      totalSlots / 2 - 1, // 4th seed
-      totalSlots / 4, // 5th seed
-      totalSlots - 1 - totalSlots / 4, // 6th seed
-      totalSlots / 4 * 3, // 7th seed
-      totalSlots - 1 - totalSlots / 4 * 3 // 8th seed
-      // Extend for more seeds if needed
-    ];
-    return positions.slice(0, numSeeds).map(pos => Math.floor(pos));
-  }
-
   // Map round names to structure keys
   function getRoundKeyFromName(structure, roundName) {
     const lower = roundName.toLowerCase();
@@ -292,6 +274,8 @@ const SingleEliminationPage = () => {
       
       // Separate seeded and unseeded players with safety checks
       const seededPlayers = playersList.filter(p => p && p.seed && !p.isBye).sort((a, b) => a.seed - b.seed);
+      console.log('Initial players list:', playersList); // Debug log
+      console.log('Filtered seeded players:', seededPlayers); // Debug log
       const specialSeededPlayers = playersList.filter(p => p && p.specialSeed && !p.seed && !p.isBye);
       const unseededPlayers = playersList.filter(p => p && !p.seed && !p.specialSeed && !p.isBye);
 
@@ -389,61 +373,188 @@ const SingleEliminationPage = () => {
           }
         });
 
-        // Function to get optimal seeding positions
+        // Function to get correct seeding positions following single elimination logic
         const getSeedPositions = (numSeeds, totalMatches) => {
           const positions = [];
-          const upperHalf = Math.floor(totalMatches / 2);
+          const totalSlots = totalMatches * 2; // Total participant slots
+          const upperHalf = Math.floor(totalSlots / 2);
+          const lowerHalf = totalSlots - upperHalf;
 
-          if (numSeeds >= 1) positions.push(0);
-          if (numSeeds >= 2) positions.push(totalMatches - 1);
-          if (numSeeds >= 3) positions.push(upperHalf);
-          if (numSeeds >= 4) positions.push(upperHalf - 1);
-          if (numSeeds >= 5) positions.push(Math.floor(upperHalf / 2));
-          if (numSeeds >= 6) positions.push(totalMatches - 1 - Math.floor(upperHalf / 2));
-          if (numSeeds >= 7) positions.push(upperHalf + Math.floor(upperHalf / 2));
-          if (numSeeds >= 8) positions.push(upperHalf - 1 - Math.floor(upperHalf / 2));
+          // Seeding logic:
+          // 1st seed: first match in upper half (position 0)
+          // 2nd seed: last match in lower half (position totalSlots - 1)
+          // 3rd seed: last match in upper half (position upperHalf - 1)
+          // 4th seed: first match in lower half (position upperHalf)
+          // Continue this alternating pattern
+
+          for (let i = 0; i < numSeeds; i++) {
+            if (i === 0) {
+              positions.push(0); // 1st seed: first match upper half
+            } else if (i === 1) {
+              positions.push(totalSlots - 1); // 2nd seed: last match lower half
+            } else if (i === 2) {
+              positions.push(upperHalf - 1); // 3rd seed: last match upper half
+            } else if (i === 3) {
+              positions.push(upperHalf); // 4th seed: first match lower half
+            } else {
+              // For additional seeds, continue the pattern
+              if (i % 4 === 0) {
+                // 5th, 9th, etc.: early positions in upper half
+                const offset = Math.floor(i / 4);
+                positions.push(offset);
+              } else if (i % 4 === 1) {
+                // 6th, 10th, etc.: late positions in lower half
+                const offset = Math.floor(i / 4);
+                positions.push(totalSlots - 1 - offset);
+              } else if (i % 4 === 2) {
+                // 7th, 11th, etc.: late positions in upper half
+                const offset = Math.floor(i / 4);
+                positions.push(upperHalf - 1 - offset);
+              } else {
+                // 8th, 12th, etc.: early positions in lower half
+                const offset = Math.floor(i / 4);
+                positions.push(upperHalf + offset);
+              }
+            }
+          }
           
           return positions;
         };
 
-        // Place BYEs first
-        if (numByes > 0) {
-          const byePlacementOrder = [
-            totalFirstRoundMatches - 1, 0, 
-            Math.floor(totalFirstRoundMatches / 2), 
-            Math.floor(totalFirstRoundMatches / 2) - 1,
-            totalFirstRoundMatches - 2, 1,
-            Math.floor(totalFirstRoundMatches / 2) + 1,
-            Math.floor(totalFirstRoundMatches / 2) - 2
-          ];
+        // Function to get BYE positions following the specified pattern
+        const getByePositions = (numByes, totalMatches) => {
+          const positions = [];
+          const totalSlots = totalMatches * 2;
+          const upperHalf = Math.floor(totalSlots / 2);
 
-          for (let i = 0; i < numByes && i < byePlacementOrder.length; i++) {
-            const matchIndex = byePlacementOrder[i];
-            const participantIndex = Math.random() < 0.5 ? 0 : 1;
-            
-            if (firstRound[matchIndex] && firstRound[matchIndex].participants && !firstRound[matchIndex].participants[participantIndex]) {
-              firstRound[matchIndex].participants[participantIndex] = { name: 'BYE', isBye: true };
+          // BYE placement pattern:
+          // 1st BYE: Last match in lower half
+          // 2nd BYE: First match in upper half
+          // 3rd BYE: First match in lower half
+          // 4th BYE: Last match in upper half
+          // Continue this alternating pattern...
+
+          for (let i = 0; i < numByes; i++) {
+            const group = Math.floor(i / 4); // Which group of 4 we're in
+            const positionInGroup = i % 4; // Position within the group of 4
+
+            if (positionInGroup === 0) {
+              // 1st, 5th, 9th, etc.: Last match in lower half
+              const offset = group;
+              positions.push(totalSlots - 1 - offset);
+            } else if (positionInGroup === 1) {
+              // 2nd, 6th, 10th, etc.: First match in upper half
+              const offset = group;
+              positions.push(0 + offset);
+            } else if (positionInGroup === 2) {
+              // 3rd, 7th, 11th, etc.: First match in lower half
+              const offset = group;
+              positions.push(upperHalf + offset);
+            } else if (positionInGroup === 3) {
+              // 4th, 8th, 12th, etc.: Last match in upper half
+              const offset = group;
+              positions.push(upperHalf - 1 - offset);
             }
           }
-        }
 
-        // Place seeded players
+          console.log('BYE positions calculated:', positions); // Debug log
+          return positions;
+        };
+
+        // Place seeded players first
         if (seededPlayers.length > 0) {
-          const seedPositions = getSeedPositions(seededPlayers.length, totalFirstRoundMatches * 2);
+          console.log('Seeded players:', seededPlayers); // Debug log
+          const seedPositions = getSeedPositions(seededPlayers.length, totalFirstRoundMatches);
+          console.log('Seed positions:', seedPositions); // Debug log
           seededPlayers.forEach((player, index) => {
             if (index < seedPositions.length) {
               const position = seedPositions[index];
               const matchIndex = Math.floor(position / 2);
               const participantIndex = position % 2;
+              console.log(`Placing seed ${player.seed} (${player.name}) at match ${matchIndex}, position ${participantIndex}`); // Debug log
               
-              if (firstRound[matchIndex] && firstRound[matchIndex].participants && !firstRound[matchIndex].participants[participantIndex]) {
+              if (firstRound[matchIndex] && firstRound[matchIndex].participants) {
                 firstRound[matchIndex].participants[participantIndex] = { ...player, isBye: false };
               }
             }
           });
         }
 
-        // Fill remaining slots with unseeded players
+        // Track occupied positions to avoid placing BYEs where seeds are
+        const occupiedPositions = new Set();
+        firstRound.forEach((match, matchIndex) => {
+          match.participants.forEach((participant, participantIndex) => {
+            if (participant) {
+              occupiedPositions.add(matchIndex * 2 + participantIndex);
+            }
+          });
+        });
+
+        // Place BYEs following the pattern but skipping positions with seeds
+        if (numByes > 0) {
+          console.log('Number of BYEs to place:', numByes); // Debug log
+          let byesPlaced = 0;
+          const allByePositions = getByePositions(numByes * 3, totalFirstRoundMatches); // Get extra positions to account for conflicts
+          
+          for (const position of allByePositions) {
+            if (byesPlaced >= numByes) break;
+            
+            const matchIndex = Math.floor(position / 2);
+            const participantIndex = position % 2;
+            
+            // Check if this position is occupied
+            if (occupiedPositions.has(position)) {
+              console.log(`Position ${position} (match ${matchIndex}, slot ${participantIndex}) is occupied, skipping`);
+              continue;
+            }
+            
+            // Check if the other position in this match already has a BYE
+            const otherParticipantIndex = participantIndex === 0 ? 1 : 0;
+            const otherPosition = matchIndex * 2 + otherParticipantIndex;
+            const otherParticipant = firstRound[matchIndex]?.participants[otherParticipantIndex];
+            
+            if (otherParticipant && otherParticipant.isBye) {
+              console.log(`Match ${matchIndex} already has a BYE, skipping position ${position}`);
+              continue;
+            }
+            
+            console.log(`Placing BYE ${byesPlaced + 1} at match ${matchIndex}, position ${participantIndex}`); // Debug log
+            
+            if (firstRound[matchIndex] && firstRound[matchIndex].participants) {
+              firstRound[matchIndex].participants[participantIndex] = { name: 'BYE', isBye: true };
+              occupiedPositions.add(position); // Mark this position as occupied
+              byesPlaced++;
+              
+              // Get the opponent in this match
+              const opponent = firstRound[matchIndex].participants[otherParticipantIndex];
+              
+              // If we already have an opponent, they automatically advance to the next round
+              if (opponent && !opponent.isBye) {
+                console.log(`Player ${opponent.name} gets a BYE and advances to next round`);
+                // Find the corresponding match in the next round
+                const nextRoundKey = structure[1]?.key;
+                if (nextRoundKey && bracket[nextRoundKey]) {
+                  const nextRoundMatchIndex = Math.floor(matchIndex / 2);
+                  const nextRoundParticipantIndex = matchIndex % 2;
+                  
+                  // Place the advancing player in the next round
+                  if (bracket[nextRoundKey][nextRoundMatchIndex]) {
+                    bracket[nextRoundKey][nextRoundMatchIndex].participants[nextRoundParticipantIndex] = {
+                      ...opponent,
+                      isBye: false,
+                      advanced: true,
+                      fromMatch: firstRound[matchIndex].title
+                    };
+                  }
+                }
+              }
+            }
+          }
+          
+          console.log(`Successfully placed ${byesPlaced} BYEs out of ${numByes} needed`);
+        }
+
+        // Fill remaining slots with unseeded players (no TBD in first round)
         let unseededIndex = 0;
         for (let i = 0; i < totalFirstRoundMatches; i++) {
           if (!firstRound[i] || !firstRound[i].participants) continue;
@@ -455,12 +566,13 @@ const SingleEliminationPage = () => {
           }
         }
 
-        // Fill any remaining empty slots with placeholder
+        // Ensure no empty slots remain - fill with placeholder if needed
         for (let i = 0; i < totalFirstRoundMatches; i++) {
           if (!firstRound[i] || !firstRound[i].participants) continue;
           for (let j = 0; j < 2; j++) {
             if (!firstRound[i].participants[j]) {
-              firstRound[i].participants[j] = { name: 'TBD', isBye: false };
+              // This should not happen in a proper single elimination, but as a safeguard
+              firstRound[i].participants[j] = { name: 'BYE', isBye: true };
             }
           }
         }
