@@ -316,7 +316,7 @@ const SingleEliminationFinalFixtures = () => {
         
         <main className="container mx-auto px-4 py-8">
           {/* Header Section */}
-          <div className="mb-8">
+          <div className="mb-8 mt-32">
             <div className="bg-black/40 backdrop-blur-sm rounded-lg shadow-xl p-6 border border-white/10">
               <h1 className="text-3xl font-bold text-white mb-2">
                 {tournamentName}

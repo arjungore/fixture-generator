@@ -382,7 +382,20 @@ const [specialSlots, setSpecialSlots] = useState(Array.from({ length: SPECIAL_SE
         });
         break;
       case 'Double Elimination':
-        alert('Double Elimination fixtures coming soon!');
+        localStorage.setItem('tournamentDraft', JSON.stringify({
+          ...tournamentData,
+          fixtureType: 'Double Elimination',
+          numberOfPlayers: players.length.toString(),
+          seeds: seededPlayers.length > 0 ? 'Yes' : 'No',
+        }));
+        navigate('/double-elimination', {
+          state: {
+            ...tournamentData,
+            fixtureType: 'Double Elimination',
+            numberOfPlayers: players.length.toString(),
+            seeds: seededPlayers.length > 0 ? 'Yes' : 'No',
+          }
+        });
         break;
       case 'Round Robin':
         localStorage.setItem('tournamentDraft', JSON.stringify({
