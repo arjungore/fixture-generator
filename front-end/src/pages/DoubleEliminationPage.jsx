@@ -25,71 +25,118 @@ function generateTrueDoubleElimination(players) {
   const unseededPlayers = players.filter(p => p && !p.seed && !p.specialSeed && !p.isBye);
   const shuffledUnseeded = shuffleArray(unseededPlayers);
 
-  // Rebuild the player list for bracket placement
-  const allPlayers = [...seededPlayers, ...specialSeededPlayers, ...shuffledUnseeded];
-
-  const n = allPlayers.length;
+  // Calculate the number of players and rounds
+  const n = seededPlayers.length + specialSeededPlayers.length + shuffledUnseeded.length;
   const rounds = Math.ceil(Math.log2(n));
   const nextPow2 = Math.pow(2, rounds);
-
-  // BYE logic (same as Single Elimination)
   const numByes = nextPow2 - n;
-  let firstRoundParticipants = Array(nextPow2).fill(null);
 
-  // Place BYEs first
-  if (numByes > 0) {
-    const byePlacementOrder = [
-      nextPow2 - 1, 0,
-      Math.floor(nextPow2 / 2),
-      Math.floor(nextPow2 / 2) - 1,
-      nextPow2 - 2, 1,
-      Math.floor(nextPow2 / 2) + 1,
-      Math.floor(nextPow2 / 2) - 2
-    ];
-    for (let i = 0; i < numByes && i < byePlacementOrder.length; i++) {
-      const idx = byePlacementOrder[i];
-      firstRoundParticipants[idx] = { name: 'BYE', isBye: true };
+  // --- ROUND 1 LOGIC ---
+  // 1. Place BYEs first, following standard pattern
+  // 2. Place seeded players in bracket positions, skipping BYE matches
+  // 3. Fill remaining slots with special seeded and unseeded players
+
+  // Standard bracket positions for seeds (up to 8)
+  const seedPositions = [
+    0,
+    nextPow2 - 1,
+    Math.floor(nextPow2 / 2),
+    Math.floor(nextPow2 / 4),
+    Math.floor((nextPow2 * 3) / 4),
+    Math.floor(nextPow2 / 8),
+    Math.floor((nextPow2 * 7) / 8),
+    Math.floor((nextPow2 * 3) / 8)
+  ];
+
+  // BYE positions (custom pattern)
+  const byePositions = [];
+  const half = nextPow2 / 2;
+  for (let i = 0; i < numByes; i++) {
+    if (i % 4 === 0) {
+      // 1st, 5th, 9th... BYE: last match in lower half
+      byePositions.push(nextPow2 - 2); // last match, first slot
+    } else if (i % 4 === 1) {
+      // 2nd, 6th, 10th... BYE: first player in upper half
+      byePositions.push(0); // first slot
+    } else if (i % 4 === 2) {
+      // 3rd, 7th, 11th... BYE: first player in lower half
+      byePositions.push(half); // lower half, first slot
+    } else if (i % 4 === 3) {
+      // 4th, 8th, 12th... BYE: last player in upper half
+      byePositions.push(half - 2); // upper half, last match, first slot
     }
   }
 
-  // Place seeded players
-  const getSeedPositions = (numSeeds, totalSlots) => {
-    const positions = [
-      0,
-      totalSlots - 1,
-      totalSlots / 2,
-      totalSlots / 2 - 1,
-      totalSlots / 4,
-      totalSlots - 1 - totalSlots / 4,
-      (totalSlots / 4) * 3,
-      totalSlots - 1 - (totalSlots / 4) * 3
-    ];
-    return positions.slice(0, numSeeds).map(pos => Math.floor(pos));
-  };
-  if (seededPlayers.length > 0) {
-    const seedPositions = getSeedPositions(seededPlayers.length, nextPow2);
-    seededPlayers.forEach((player, index) => {
-      if (index < seedPositions.length) {
-        const pos = seedPositions[index];
-        if (!firstRoundParticipants[pos]) {
-          firstRoundParticipants[pos] = { ...player, isBye: false };
-        }
+  // Build round 1 positions array
+  let round1Positions = Array(nextPow2).fill(null);
+  let byeMatchesUsed = new Set();
+
+  // Place BYEs: assign to matches, never two BYEs per match
+  byePositions.forEach(pos => {
+    const matchIdx = Math.floor(pos / 2);
+    if (!byeMatchesUsed.has(matchIdx)) {
+      // Place BYE in first available slot in the match
+      const slot1 = matchIdx * 2;
+      const slot2 = matchIdx * 2 + 1;
+      if (!round1Positions[slot1]) {
+        round1Positions[slot1] = { name: 'BYE', isBye: true };
+      } else if (!round1Positions[slot2]) {
+        round1Positions[slot2] = { name: 'BYE', isBye: true };
       }
-    });
+      byeMatchesUsed.add(matchIdx);
+    }
+    // If match already has a BYE, skip
+  });
+
+  // Place seeded players in standard bracket positions, skipping BYE matches
+  let seedIdx = 0;
+  for (let i = 0; i < seedPositions.length && seedIdx < seededPlayers.length; i++) {
+    const pos = seedPositions[i];
+    if (!round1Positions[pos]) {
+      round1Positions[pos] = { ...seededPlayers[seedIdx] };
+      seedIdx++;
+    }
   }
 
   // Fill remaining slots with special seeded and unseeded players
-  let fillIndex = 0;
-  const fillPlayers = [...specialSeededPlayers, ...shuffledUnseeded];
-  for (let i = 0; i < nextPow2; i++) {
-    if (!firstRoundParticipants[i]) {
-      if (fillIndex < fillPlayers.length) {
-        firstRoundParticipants[i] = { ...fillPlayers[fillIndex], isBye: false };
-        fillIndex++;
-      } else {
-        firstRoundParticipants[i] = { name: 'BYE', isBye: true };
+  const remainingPlayers = [...specialSeededPlayers, ...shuffledUnseeded];
+  let remIdx = 0;
+  for (let i = 0; i < round1Positions.length && remIdx < remainingPlayers.length; i++) {
+    if (!round1Positions[i]) {
+      round1Positions[i] = { ...remainingPlayers[remIdx] };
+      remIdx++;
+    }
+  }
+
+  // Fill any remaining empty slots with BYE (should not be needed, but for safety)
+  for (let i = 0; i < round1Positions.length; i++) {
+    if (!round1Positions[i]) {
+      round1Positions[i] = { name: 'BYE', isBye: true };
+    }
+  }
+
+  // Create first round matches (no two BYEs in a match)
+  let firstRoundMatches = [];
+  for (let i = 0; i < nextPow2; i += 2) {
+    const p1 = round1Positions[i];
+    const p2 = round1Positions[i + 1];
+    // If both are BYE, move one BYE to next available slot with a player
+    if (p1.isBye && p2 && p2.isBye) {
+      // Find next slot with a player
+      let found = false;
+      for (let j = i + 2; j < nextPow2; j++) {
+        if (round1Positions[j] && !round1Positions[j].isBye) {
+          round1Positions[i + 1] = round1Positions[j];
+          round1Positions[j] = { name: 'BYE', isBye: true };
+          found = true;
+          break;
+        }
       }
     }
+    firstRoundMatches.push([
+      round1Positions[i],
+      round1Positions[i + 1]
+    ]);
   }
 
   // Winners bracket rounds
@@ -122,7 +169,13 @@ function generateTrueDoubleElimination(players) {
       type: 'losers',
     });
   }
-  return { winners, losers, allPlayers: firstRoundParticipants };
+  // Return all bracket data
+  return {
+    winners,
+    losers,
+    allPlayers: round1Positions.filter(p => p && !p.isBye),
+    firstRoundMatches
+  };
 }
 
 function DoubleEliminationPage() {
@@ -130,6 +183,7 @@ function DoubleEliminationPage() {
   const params = useParams();
   const navigate = useNavigate();
   const [players, setPlayers] = useState([]);
+  const [firstRoundMatches, setFirstRoundMatches] = useState([]);
   const [bracket, setBracket] = useState({ winners: [], losers: [] });
   const contentRef = useRef(null);
   const [isShareModalOpen, setIsShareModalOpen] = useState(false);
@@ -147,7 +201,8 @@ function DoubleEliminationPage() {
     // Assign originalIndex if not present
     loadedPlayers = loadedPlayers.map((p, i) => ({ ...p, originalIndex: p.originalIndex !== undefined ? p.originalIndex : i }));
     const bracketData = generateTrueDoubleElimination(loadedPlayers);
-    setPlayers(bracketData.allPlayers);
+    setPlayers(bracketData.allPlayers); // flat array
+    setFirstRoundMatches(bracketData.firstRoundMatches); // array of pairs
     setBracket({ winners: bracketData.winners, losers: bracketData.losers });
   }, [location.state]);
 
@@ -157,16 +212,17 @@ function DoubleEliminationPage() {
 
   // Bracket rendering helpers
   const getWinnersMatches = () => {
-    if (!players.length || !bracket.winners.length) return [];
-    const firstRound = bracket.winners[0];
+    if (!firstRoundMatches.length || !bracket.winners.length) return [];
     const matches = [];
-    for (let i = 0; i < firstRound.matches; i++) {
-      const p1 = players[i * 2]?.name || 'TBD';
-      const p2 = players[i * 2 + 1]?.name || 'TBD';
+    for (let i = 0; i < firstRoundMatches.length; i++) {
+      const p1 = firstRoundMatches[i][0] || { name: 'TBD', isBye: false };
+      const p2 = firstRoundMatches[i][1] || { name: 'TBD', isBye: false };
       matches.push({
         title: `Match ${i + 1}`,
-        team1: p1,
-        team2: p2,
+        team1: p1.name,
+        team2: p2.name,
+        team1Seed: p1.seed,
+        team2Seed: p2.seed,
         label: 'Winners Bracket Match',
       });
     }
@@ -198,7 +254,7 @@ function DoubleEliminationPage() {
   };
 
   // MatchBox styled as in Single Elimination
-  const MatchBox = ({ title, team1, team2 }) => {
+  const MatchBox = ({ title, team1, team2, team1Seed, team2Seed }) => {
     // Helper to get player number by original add order
     const getPlayerAddOrder = (name, isBye) => {
       if (isBye) return '-';
@@ -214,14 +270,19 @@ function DoubleEliminationPage() {
       return '-';
     };
     // Helper to render a row (handles BYE styling)
-    const renderRow = (name, isBye) => (
-      <div className={`flex items-center gap-3 p-2 border-b border-gray-200 ${isBye ? 'bg-gray-50' : ''}`}>
-        <div className={`w-7 h-7 bg-gray-200 rounded-full flex items-center justify-center font-bold ${isBye ? 'text-gray-400' : 'text-gray-700'}`}>
-          {getPlayerAddOrder(name, isBye)}
+    const renderRow = (name, isBye, seed) => {
+      return (
+        <div className={`flex items-center gap-3 p-2 border-b border-gray-200 ${isBye ? 'bg-gray-50' : ''}`}>
+          <div className={`w-7 h-7 bg-gray-200 rounded-full flex items-center justify-center font-bold ${isBye ? 'text-gray-400' : 'text-gray-700'}`}>
+            {getPlayerAddOrder(name, isBye)}
+          </div>
+          <span className={`flex-1 text-sm ${isBye ? 'text-gray-400' : 'text-gray-800'}`}>{isBye ? 'BYE' : (name || 'TBD')}</span>
+          {seed !== undefined && !isBye && (
+            <span className="ml-2 px-2 py-1 bg-yellow-100 text-yellow-800 rounded text-xs font-bold">#{seed}</span>
+          )}
         </div>
-        <span className={`flex-1 text-sm ${isBye ? 'text-gray-400' : 'text-gray-800'}`}>{isBye ? 'BYE' : (name || 'TBD')}</span>
-      </div>
-    );
+      );
+    };
     // Find if team1/team2 is BYE
     const isBye1 = team1 === 'BYE';
     const isBye2 = team2 === 'BYE';
@@ -229,12 +290,15 @@ function DoubleEliminationPage() {
       <div className="bg-black rounded-lg overflow-hidden w-[220px] shadow-lg mb-4">
         <div className="bg-black px-3 py-2 text-white text-sm">{title}</div>
         <div className="bg-white rounded-b-lg">
-          {renderRow(team1, isBye1)}
+          {renderRow(team1, isBye1, team1Seed)}
           <div className="flex items-center gap-3 p-2 border-b-0 border-gray-200">
             <div className={`w-7 h-7 bg-gray-200 rounded-full flex items-center justify-center font-bold ${isBye2 ? 'text-gray-400' : 'text-gray-700'}`}>
               {getPlayerAddOrder(team2, isBye2)}
             </div>
             <span className={`flex-1 text-sm ${isBye2 ? 'text-gray-400' : 'text-gray-800'}`}>{isBye2 ? 'BYE' : (team2 || 'TBD')}</span>
+            {team2Seed !== undefined && !isBye2 && (
+              <span className="ml-2 px-2 py-1 bg-yellow-100 text-yellow-800 rounded text-xs font-bold">#{team2Seed}</span>
+            )}
           </div>
         </div>
       </div>
@@ -263,18 +327,19 @@ function DoubleEliminationPage() {
     roundFirstMatchNumbers[idx] = matchNumber;
     if (round.bracketType === 'winners') {
       if (idx === 0) {
-        // First winners round
-        for (let i = 0; i < round.matches; i++) {
-          const p1 = players[i * 2]?.name || 'TBD';
-          const p2 = players[i * 2 + 1]?.name || 'TBD';
+        // First winners round - use firstRoundMatches data
+        firstRoundMatches.forEach((match, i) => {
+          const [p1, p2] = match;
           matches.push({
             title: `Match ${matchNumber}`,
-            team1: p1,
-            team2: p2,
+            team1: p1.name,
+            team2: p2.name,
+            team1Seed: p1.seed,
+            team2Seed: p2.seed,
             label: 'Winners Bracket Match',
             matchNumber: matchNumber++
           });
-        }
+        });
       } else {
         const prevFirst = roundFirstMatchNumbers[idx - 2 >= 0 ? idx - 2 : 0];
         for (let i = 0; i < round.matches; i++) {
