@@ -53,6 +53,7 @@ const FixtureType = () => {
   const navigate = useNavigate();
   const selectedSports = location.state?.selectedSports || [];
   const tournamentName = location.state?.tournamentName || '';
+  const image = location.state?.image || 'https://t4.ftcdn.net/jpg/06/11/16/57/360_F_611165726_ZFyJWXgo1KfS0JRkqfP5OhJU3pYVLjow.jpg';
   
   const [currentSportIndex, setCurrentSportIndex] = useState(0);
   const [fixtureData, setFixtureData] = useState({});
@@ -118,7 +119,8 @@ const FixtureType = () => {
         state: { 
           selectedSports,
           fixtureData: updatedFixtureData,
-          tournamentName
+          tournamentName,
+          image
         }
       });
     }
