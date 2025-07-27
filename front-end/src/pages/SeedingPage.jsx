@@ -400,12 +400,19 @@ const [specialSlots, setSpecialSlots] = useState(Array.from({ length: SPECIAL_SE
       case 'Round Robin':
         localStorage.setItem('tournamentDraft', JSON.stringify({
           ...tournamentData,
-          tournamentType: 'Round Robin',
+          fixtureType: 'Round Robin',
+          isRoundRobin: true,
+          tournamentId,
         }));
-        navigate('/points-table', {
+        navigate('/final-fixtures', {
           state: {
             ...tournamentData,
-            tournamentType: 'Round Robin',
+            fixtureType: 'Round Robin',
+            isRoundRobin: true,
+            tournamentId,
+            players,
+            currentSport,
+            tournamentName: tournamentData.tournamentName || 'Round Robin Tournament'
           }
         });
         break;

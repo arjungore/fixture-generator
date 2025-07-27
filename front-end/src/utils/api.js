@@ -122,6 +122,207 @@ export const tournamentAPI = {
     }
     
     return response.json();
+  },
+
+  // Group stage functions
+  saveGroupsOnly: async (tournamentId, groupsData) => {
+    const response = await fetch(`${API_BASE_URL}/tournaments/${tournamentId}/groups`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(groupsData),
+    });
+    
+    if (!response.ok) {
+      let errorMessage = 'Failed to save groups';
+      try {
+        const error = await response.json();
+        errorMessage = error.error || errorMessage;
+      } catch {
+        // If response is not JSON (e.g., HTML error page), use status text
+        errorMessage = `Server error: ${response.status} ${response.statusText}`;
+      }
+      throw new Error(errorMessage);
+    }
+    
+    return response.json();
+  },
+
+  createGroupStage: async (tournamentId, groupStageData) => {
+    const response = await fetch(`${API_BASE_URL}/tournaments/${tournamentId}/group-stage`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(groupStageData),
+    });
+    
+    if (!response.ok) {
+      let errorMessage = 'Failed to create group stage';
+      try {
+        const error = await response.json();
+        errorMessage = error.error || errorMessage;
+      } catch {
+        errorMessage = `Server error: ${response.status} ${response.statusText}`;
+      }
+      throw new Error(errorMessage);
+    }
+    
+    return response.json();
+  },
+
+  getGroupStageData: async (tournamentId) => {
+    const response = await fetch(`${API_BASE_URL}/tournaments/${tournamentId}/group-stage`);
+    
+    if (!response.ok) {
+      let errorMessage = 'Failed to fetch group stage data';
+      try {
+        const error = await response.json();
+        errorMessage = error.error || errorMessage;
+      } catch {
+        errorMessage = `Server error: ${response.status} ${response.statusText}`;
+      }
+      throw new Error(errorMessage);
+    }
+    
+    return response.json();
+  },
+
+  updateMatchResult: async (tournamentId, matchId, result) => {
+    const response = await fetch(`${API_BASE_URL}/tournaments/${tournamentId}/group-stage/matches/${matchId}`, {
+      method: 'PUT',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ result }),
+    });
+    
+    if (!response.ok) {
+      let errorMessage = 'Failed to update match result';
+      try {
+        const error = await response.json();
+        errorMessage = error.error || errorMessage;
+      } catch {
+        errorMessage = `Server error: ${response.status} ${response.statusText}`;
+      }
+      throw new Error(errorMessage);
+    }
+    
+    return response.json();
+  },
+
+  // Knockout qualifiers functions
+  saveKnockoutQualifiers: async (tournamentId, qualifiers) => {
+    const response = await fetch(`${API_BASE_URL}/tournaments/${tournamentId}/knockout-qualifiers`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ qualifiers }),
+    });
+    
+    if (!response.ok) {
+      let errorMessage = 'Failed to save knockout qualifiers';
+      try {
+        const error = await response.json();
+        errorMessage = error.error || errorMessage;
+      } catch {
+        errorMessage = `Server error: ${response.status} ${response.statusText}`;
+      }
+      throw new Error(errorMessage);
+    }
+    
+    return response.json();
+  },
+
+  getKnockoutQualifiers: async (tournamentId) => {
+    const response = await fetch(`${API_BASE_URL}/tournaments/${tournamentId}/knockout-qualifiers`);
+    
+    if (!response.ok) {
+      let errorMessage = 'Failed to get knockout qualifiers';
+      try {
+        const error = await response.json();
+        errorMessage = error.error || errorMessage;
+      } catch {
+        errorMessage = `Server error: ${response.status} ${response.statusText}`;
+      }
+      throw new Error(errorMessage);
+    }
+    
+    return response.json();
+  },
+
+  // Round Robin functions
+  createRoundRobin: async (tournamentId, roundRobinData) => {
+    const url = `${API_BASE_URL}/tournaments/${tournamentId}/round-robin`;
+    console.log('Making POST request to:', url);
+    console.log('Request data:', roundRobinData);
+    
+    const response = await fetch(url, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(roundRobinData),
+    });
+    
+    console.log('Response status:', response.status);
+    console.log('Response statusText:', response.statusText);
+    
+    if (!response.ok) {
+      let errorMessage = 'Failed to create round robin';
+      try {
+        const error = await response.json();
+        console.log('Error response:', error);
+        errorMessage = error.error || errorMessage;
+      } catch {
+        errorMessage = `Server error: ${response.status} ${response.statusText}`;
+      }
+      throw new Error(errorMessage);
+    }
+    
+    return response.json();
+  },
+
+  getRoundRobin: async (tournamentId) => {
+    const response = await fetch(`${API_BASE_URL}/tournaments/${tournamentId}/round-robin`);
+    
+    if (!response.ok) {
+      let errorMessage = 'Failed to get round robin data';
+      try {
+        const error = await response.json();
+        errorMessage = error.error || errorMessage;
+      } catch {
+        errorMessage = `Server error: ${response.status} ${response.statusText}`;
+      }
+      throw new Error(errorMessage);
+    }
+    
+    return response.json();
+  },
+
+  updateRoundRobinMatch: async (tournamentId, matchId, result) => {
+    const response = await fetch(`${API_BASE_URL}/tournaments/${tournamentId}/round-robin/matches/${matchId}`, {
+      method: 'PUT',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(result),
+    });
+    
+    if (!response.ok) {
+      let errorMessage = 'Failed to update match result';
+      try {
+        const error = await response.json();
+        errorMessage = error.error || errorMessage;
+      } catch {
+        errorMessage = `Server error: ${response.status} ${response.statusText}`;
+      }
+      throw new Error(errorMessage);
+    }
+    
+    return response.json();
   }
 };
 

@@ -246,7 +246,17 @@ const SingleEliminationPage = () => {
     numberOfPlayers = "16",
     seeds = "No",
     players = [],
+    isFromKnockout = false,
   } = location.state || {};
+
+  // Debug log to check if isFromKnockout is being passed correctly
+  console.log('SingleEliminationPage - isFromKnockout:', isFromKnockout);
+  console.log('SingleEliminationPage - location.state:', location.state);
+  console.log('SingleEliminationPage - tournamentId:', tournamentId);
+  console.log('SingleEliminationPage - players passed:', players);
+
+  // Add alert to see component state immediately
+  console.log('Component rendered - about to set up useEffect');
 
   // Function to shuffle array (Fisher-Yates shuffle)
   const shuffleArray = (array) => {
@@ -620,13 +630,57 @@ const SingleEliminationPage = () => {
   useEffect(() => {
     const loadPlayersFromDatabase = async () => {
       try {
-        if (tournamentId) {
+        console.log('=== LOAD PLAYERS FROM DATABASE START ===');
+        console.log('tournamentId:', tournamentId);
+        console.log('isFromKnockout:', isFromKnockout);
+        console.log('players passed:', players);
+        
+        // If we have passed players and this is from knockout, use them immediately
+        if (isFromKnockout && players && players.length > 0) {
+          console.log('Using passed players directly for knockout:', players);
+          setTournamentPlayers(players);
+          return;
+        }
+        
+        if (tournamentId && isFromKnockout) {
+          setLoadingPlayers(true);
+          
+          try {
+            console.log('Loading knockout qualifiers from database...');
+            const qualifiersResponse = await tournamentAPI.getKnockoutQualifiers(tournamentId);
+            console.log('Qualifiers API response:', qualifiersResponse);
+            
+            if (qualifiersResponse && qualifiersResponse.qualifiers && qualifiersResponse.qualifiers.length > 0) {
+              console.log('Found knockout qualifiers:', qualifiersResponse.qualifiers);
+              setTournamentPlayers(qualifiersResponse.qualifiers);
+              setLoadingPlayers(false);
+              console.log('=== KNOCKOUT QUALIFIERS LOADED SUCCESSFULLY ===');
+              return;
+            } else {
+              console.log('No knockout qualifiers found in response, using passed players');
+              setTournamentPlayers(players || []);
+            }
+          } catch (apiError) {
+            console.error('API Error loading knockout qualifiers:', apiError);
+            console.log('Falling back to passed players');
+            setTournamentPlayers(players || []);
+          }
+          setLoadingPlayers(false);
+        }
+        
+        // Regular tournament flow
+        else if (tournamentId && !isFromKnockout) {
           setLoadingPlayers(true);
           try {
+            console.log('Loading regular players from database...');
             const response = await tournamentAPI.getPlayers(tournamentId);
+            console.log('Regular players API response:', response);
+            
             if (response && response.players && response.players.length > 0) {
+              console.log('Found regular players:', response.players);
               setTournamentPlayers(response.players);
             } else {
+              console.log('No regular players found, using passed players:', players);
               setTournamentPlayers(players || []);
             }
           } catch (error) {
@@ -634,9 +688,15 @@ const SingleEliminationPage = () => {
             setTournamentPlayers(players || []);
           }
           setLoadingPlayers(false);
-        } else {
+        } 
+        
+        // No tournament ID - use passed players
+        else {
+          console.log('No tournament ID, using passed players:', players);
           setTournamentPlayers(players || []);
         }
+        
+        console.log('=== LOAD PLAYERS FROM DATABASE END ===');
       } catch (error) {
         console.error('Error in loadPlayersFromDatabase:', error);
         setTournamentPlayers(players || []);
@@ -645,7 +705,7 @@ const SingleEliminationPage = () => {
     };
 
     loadPlayersFromDatabase();
-  }, [tournamentId, players]);
+  }, [tournamentId, players, isFromKnockout, location.state]);
 
   // Initialize bracket when players are loaded
   useEffect(() => {
