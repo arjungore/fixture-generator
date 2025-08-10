@@ -1,10 +1,11 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { Trophy, Medal, Award } from 'lucide-react';
 import Navbar from '../components/Navbar';
 import Footer from '../components/Footer';
 import BackArrow from '../components/BackArrow';
 import AnimatedButton from '../components/AnimatedButton';
+import { tournamentAPI } from '../utils/api';
 
 const PointsTablePage = () => {
   const navigate = useNavigate();
@@ -12,7 +13,62 @@ const PointsTablePage = () => {
   
   // Get tournament data from navigation state
   const tournamentData = location.state || {};
-  const { players = [] } = tournamentData;
+  const { 
+    players = [], 
+    tournamentId, 
+    isRoundRobin = false,
+    currentSport = 'Football',
+    tournamentName = 'Tournament'
+  } = tournamentData;
+  
+  const [teams, setTeams] = useState([]);
+  const [loading, setLoading] = useState(false);
+
+  // Load round robin standings if available
+  useEffect(() => {
+    if (isRoundRobin && tournamentId) {
+      loadRoundRobinStandings();
+    } else {
+      setTeams(generateTeamsFromPlayers());
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isRoundRobin, tournamentId]);
+
+  const loadRoundRobinStandings = async () => {
+    try {
+      setLoading(true);
+      const response = await tournamentAPI.getRoundRobin(tournamentId);
+      if (response.roundRobin && response.roundRobin.standings) {
+        const standingsData = response.roundRobin.standings.map((standing, index) => ({
+          id: index + 1,
+          name: standing.team,
+          played: standing.wins + standing.losses + standing.draws,
+          wins: standing.wins,
+          losses: standing.losses,
+          draws: standing.draws,
+          points: standing.points,
+          goalsFor: standing.goalsFor || 0,
+          goalsAgainst: standing.goalsAgainst || 0,
+          goalDifference: standing.goalDifference || 0
+        }));
+        
+        // Sort by points, then by goal difference
+        standingsData.sort((a, b) => {
+          if (b.points !== a.points) return b.points - a.points;
+          return b.goalDifference - a.goalDifference;
+        });
+        
+        setTeams(standingsData);
+      } else {
+        setTeams(generateTeamsFromPlayers());
+      }
+    } catch (error) {
+      console.error('Error loading round robin standings:', error);
+      setTeams(generateTeamsFromPlayers());
+    } finally {
+      setLoading(false);
+    }
+  };
   
   // Generate teams from players if available, otherwise use sample data
   const generateTeamsFromPlayers = () => {
@@ -108,16 +164,6 @@ const PointsTablePage = () => {
     ];
   };
 
-  // Initialize teams and calculate points and goal difference
-  const [teams] = useState(() => {
-    const initialTeams = generateTeamsFromPlayers();
-    return initialTeams.map(team => ({
-      ...team,
-      points: (team.wins * 3) + (team.draws * 1), // Win = 3 points, Draw = 1 point
-      goalDifference: team.goalsFor - team.goalsAgainst
-    }));
-  });
-
   // Sort teams by points (descending), then by goal difference
   const sortedTeams = [...teams].sort((a, b) => {
     if (b.points !== a.points) {
@@ -180,7 +226,13 @@ const PointsTablePage = () => {
             </div>
 
             {/* Points Table */}
-            <div className="bg-black/50 backdrop-blur-sm rounded-2xl shadow-2xl overflow-hidden border border-gray-500/30">
+            {loading ? (
+              <div className="flex justify-center items-center py-12">
+                <div className="animate-spin rounded-full h-16 w-16 border-b-2 border-blue-500"></div>
+                <p className="ml-4 text-xl">Loading {isRoundRobin ? 'Round Robin' : ''} Standings...</p>
+              </div>
+            ) : (
+              <div className="bg-black/50 backdrop-blur-sm rounded-2xl shadow-2xl overflow-hidden border border-gray-500/30">
               <div className="overflow-x-auto">
                 <table className="w-full">
                   <thead className="bg-gradient-to-r from-blue-700 to-blue-800 text-white">
@@ -234,6 +286,7 @@ const PointsTablePage = () => {
                 </table>
               </div>
             </div>
+            )}
 
             {/* Legend */}
             <div className="mt-6 bg-black/40 backdrop-blur-sm rounded-xl p-6 shadow-lg border border-gray-600">
@@ -256,16 +309,26 @@ const PointsTablePage = () => {
             {/* Action Buttons */}
             <div className="flex justify-center mt-8 space-x-4">
               <AnimatedButton 
-                color="blue"
+                color="green"
                 onClick={() => navigate('/final-fixtures', {
                   state: {
                     ...tournamentData,
-                    pointsTable: sortedTeams,
-                    fromPointsTable: true
+                    fixtureType: "Round Robin",
+                    players: teams.map(team => ({ name: team.name })),
+                    isRoundRobin: true,
+                    tournamentId: tournamentId || tournamentData.tournamentId,
+                    currentSport,
+                    tournamentName
                   }
                 })}
               >
-                View Final Fixtures
+                Round Robin
+              </AnimatedButton>
+              <AnimatedButton 
+                color="blue"
+                onClick={() => loadRoundRobinStandings()}
+              >
+                Refresh Standings
               </AnimatedButton>
               <AnimatedButton 
                 color="green"

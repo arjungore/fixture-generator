@@ -11,7 +11,6 @@ const {
   uploadPlayers,
   updateSeeding,
   getTournamentPlayers,
-  uploadTournamentImage,
 } = require('../controllers/tournamentController');
 
 // Configure multer for file upload
@@ -70,5 +69,35 @@ router.get('/:tournamentId/players', getTournamentPlayers);
 
 // Update seeding configuration
 router.put('/:tournamentId/seeding', updateSeeding);
+
+// Group stage routes
+// Save groups configuration only (no matches)
+router.post('/:tournamentId/groups', saveGroupsOnly);
+
+// Create group stage configuration
+router.post('/:tournamentId/group-stage', createGroupStage);
+
+// Get group stage data
+router.get('/:tournamentId/group-stage', getGroupStageData);
+
+// Update match result
+router.put('/:tournamentId/group-stage/matches/:matchId', updateMatchResult);
+
+// Knockout stage routes
+// Save knockout qualifiers
+router.post('/:tournamentId/knockout-qualifiers', saveKnockoutQualifiers);
+
+// Get knockout qualifiers
+router.get('/:tournamentId/knockout-qualifiers', getKnockoutQualifiers);
+
+// Round Robin routes
+// Create round robin tournament
+router.post('/:tournamentId/round-robin', createRoundRobin);
+
+// Get round robin data
+router.get('/:tournamentId/round-robin', getRoundRobin);
+
+// Update round robin match result
+router.put('/:tournamentId/round-robin/matches/:matchId', updateRoundRobinMatch);
 
 module.exports = router;

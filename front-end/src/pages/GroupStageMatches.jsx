@@ -1,12 +1,47 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { Calendar, Clock, Trophy, Shield, X } from 'lucide-react';
 import Navbar from '../components/Navbar';
 import Footer from '../components/Footer';
 import BackArrow from '../components/BackArrow';
+import tournamentAPI from '../utils/api';
 
-const MatchCard = ({ match, onUpdateResult }) => {
+const MatchCard = ({ match, onUpdateResult, tournamentId }) => {
   const [showResultModal, setShowResultModal] = useState(false);
+  const [isUpdating, setIsUpdating] = useState(false);
+
+  const handleResultUpdate = async (winner) => {
+    console.log('🔴 FRONTEND: handleResultUpdate called with winner:', winner);
+    console.log('🔴 FRONTEND: match.id:', match.id);
+    console.log('🔴 FRONTEND: tournamentId:', tournamentId);
+    
+    if (!tournamentId) {
+      console.log('🔴 FRONTEND: No tournamentId, using fallback');
+      // Fallback to local state update if no tournament ID
+      onUpdateResult(match.id, winner);
+      return;
+    }
+
+    setIsUpdating(true);
+    try {
+      console.log('🔴 FRONTEND: About to call API updateMatchResult');
+      console.log('🔴 FRONTEND: API call params:', { tournamentId, matchId: match.id, result: winner });
+      
+      // Update result in database - API function expects just the result value
+      const result = await tournamentAPI.updateMatchResult(tournamentId, match.id, winner);
+      console.log('🔴 FRONTEND: API response:', result);
+
+      // Update local state
+      onUpdateResult(match.id, winner);
+      console.log('🔴 FRONTEND: Match result updated in database successfully');
+    } catch (error) {
+      console.error('🔴 DEBUGGING: Error updating match result:', error);
+      // Still update local state as fallback
+      onUpdateResult(match.id, winner);
+    } finally {
+      setIsUpdating(false);
+    }
+  };
 
   const ResultModal = () => (
     <div className="absolute inset-0 bg-black/80 backdrop-blur-sm rounded-2xl flex items-center justify-center z-50">
@@ -16,6 +51,7 @@ const MatchCard = ({ match, onUpdateResult }) => {
           <button 
             onClick={() => setShowResultModal(false)}
             className="text-gray-400 hover:text-white"
+            disabled={isUpdating}
           >
             <X size={24} />
           </button>
@@ -24,10 +60,11 @@ const MatchCard = ({ match, onUpdateResult }) => {
         <div className="space-y-4">
           <button
             onClick={() => {
-              onUpdateResult(match.id, match.team1);
+              handleResultUpdate(match.team1);
               setShowResultModal(false);
             }}
-            className="w-full py-3 px-4 rounded-lg bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 text-white font-semibold flex items-center justify-center space-x-2"
+            disabled={isUpdating}
+            className="w-full py-3 px-4 rounded-lg bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 text-white font-semibold flex items-center justify-center space-x-2 disabled:opacity-50 disabled:cursor-not-allowed"
           >
             <span>{match.team1} Wins</span>
             <Trophy size={18} />
@@ -35,10 +72,11 @@ const MatchCard = ({ match, onUpdateResult }) => {
           
           <button
             onClick={() => {
-              onUpdateResult(match.id, match.team2);
+              handleResultUpdate(match.team2);
               setShowResultModal(false);
             }}
-            className="w-full py-3 px-4 rounded-lg bg-gradient-to-r from-purple-600 to-purple-700 hover:from-purple-700 hover:to-purple-800 text-white font-semibold flex items-center justify-center space-x-2"
+            disabled={isUpdating}
+            className="w-full py-3 px-4 rounded-lg bg-gradient-to-r from-purple-600 to-purple-700 hover:from-purple-700 hover:to-purple-800 text-white font-semibold flex items-center justify-center space-x-2 disabled:opacity-50 disabled:cursor-not-allowed"
           >
             <span>{match.team2} Wins</span>
             <Trophy size={18} />
@@ -46,13 +84,20 @@ const MatchCard = ({ match, onUpdateResult }) => {
           
           <button
             onClick={() => {
-              onUpdateResult(match.id, 'draw');
+              handleResultUpdate('draw');
               setShowResultModal(false);
             }}
-            className="w-full py-3 px-4 rounded-lg bg-gray-700 hover:bg-gray-600 text-white font-semibold"
+            disabled={isUpdating}
+            className="w-full py-3 px-4 rounded-lg bg-gray-700 hover:bg-gray-600 text-white font-semibold disabled:opacity-50 disabled:cursor-not-allowed"
           >
             Match Draw
           </button>
+
+          {isUpdating && (
+            <div className="text-center text-gray-400 text-sm">
+              Updating match result...
+            </div>
+          )}
         </div>
       </div>
     </div>
@@ -171,23 +216,97 @@ const GroupStageMatches = () => {
     tournamentName = 'Tournament',
     currentSport = 'Sport',
     matches = [],
-    groups = []
+    groups = [],
+    tournamentId = null,
+    selectedSports = [],
+    seedingData = {},
+    players = [],
+    groupConfig = null
   } = location.state || {};
 
   console.log('Matches:', matches); // Debug log
   console.log('Groups:', groups); // Debug log
+  console.log('Tournament ID:', tournamentId); // Debug log
 
   const [matchResults, setMatchResults] = useState(matches);
+  const [loading, setLoading] = useState(false);
 
-  console.log('Match Results:', matchResults); // Debug log
+  // Load group stage data from database on component mount
+  useEffect(() => {
+    const loadGroupStageData = async () => {
+      console.log('🔵 DEBUGGING: loadGroupStageData called, tournamentId:', tournamentId);
+      if (!tournamentId) {
+        console.log('🔵 DEBUGGING: No tournamentId, skipping database load');
+        return;
+      }
+      
+      setLoading(true);
+      try {
+        console.log('🔵 DEBUGGING: About to call getGroupStageData API');
+        const groupStageData = await tournamentAPI.getGroupStageData(tournamentId);
+        console.log('🔵 DEBUGGING: Received group stage data:', groupStageData);
+        
+        if (groupStageData?.matches) {
+          console.log('🔵 DEBUGGING: Setting matches from database:', groupStageData.matches);
+          setMatchResults(groupStageData.matches);
+        } else {
+          console.log('🔵 DEBUGGING: No matches in group stage data');
+        }
+      } catch (error) {
+        console.error('🔵 DEBUGGING: Error loading group stage data:', error);
+      } finally {
+        setLoading(false);
+      }
+    };
 
-  const handleUpdateResult = (matchId, winner) => {
+    loadGroupStageData();
+  }, [tournamentId]);
+
+  const handleUpdateResult = async (matchId, winner) => {
+    console.log('🟢 DEBUGGING: Main handleUpdateResult called');
+    console.log('🟢 DEBUGGING: matchId:', matchId, 'winner:', winner);
+    console.log('🟢 DEBUGGING: tournamentId:', tournamentId);
+    
+    // Update local state immediately for responsive UI
     setMatchResults(prevMatches => 
       prevMatches.map(match => 
         match.id === matchId ? { ...match, result: winner } : match
       )
     );
+    console.log('🟢 DEBUGGING: Local state updated');
+
+    // Note: The match result is already updated in the database via the MatchCard component
+    // The database update also automatically updates the group standings
   };
+
+  const handleViewResults = () => {
+    navigate('/group-results', {
+      state: {
+        selectedSports,
+        currentSport,
+        seedingData,
+        players,
+        tournamentId,
+        tournamentName,
+        groupConfig,
+        // Force refresh of group results page with timestamp
+        refreshTimestamp: Date.now()
+      }
+    });
+  };
+
+  if (loading) {
+    return (
+      <div className="min-h-screen relative text-white flex items-center justify-center bg-black">
+        <div className="text-center">
+          <h2 className="text-2xl font-bold mb-4">Loading group stage matches...</h2>
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto"></div>
+        </div>
+      </div>
+    );
+  }
+
+  console.log('Match Results:', matchResults); // Debug log
 
   return (
     <div className="min-h-screen relative text-white">
@@ -210,13 +329,23 @@ const GroupStageMatches = () => {
           {/* Header Section */}
           <div className="mb-8">
             <div className="bg-black/40 backdrop-blur-sm rounded-lg shadow-xl p-6 border border-white/10">
-              <h1 className="text-3xl font-bold text-white mb-2">
-                {tournamentName}
-              </h1>
-              <div className="flex items-center gap-4 text-gray-300">
-                <span>{currentSport}</span>
-                <span>•</span>
-                <span>Group Stage Matches</span>
+              <div className="flex justify-between items-center">
+                <div>
+                  <h1 className="text-3xl font-bold text-white mb-2">
+                    {tournamentName}
+                  </h1>
+                  <div className="flex items-center gap-4 text-gray-300">
+                    <span>{currentSport}</span>
+                    <span>•</span>
+                    <span>Group Stage Matches</span>
+                  </div>
+                </div>
+                <button
+                  onClick={handleViewResults}
+                  className="bg-green-600 hover:bg-green-700 text-white px-6 py-3 rounded-lg font-semibold transition-colors"
+                >
+                  View Updated Results
+                </button>
               </div>
             </div>
           </div>
@@ -235,6 +364,7 @@ const GroupStageMatches = () => {
                       key={match.id}
                       match={match}
                       onUpdateResult={handleUpdateResult}
+                      tournamentId={tournamentId}
                     />
                   ))}
               </div>

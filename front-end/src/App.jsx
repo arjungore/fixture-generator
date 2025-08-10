@@ -23,6 +23,7 @@ import SingleEliminationFinalFixtures from './pages/SingleEliminationFinalFixtur
 import DoubleEliminationPage from './pages/DoubleEliminationPage';
 import RoundRobinPage from './pages/RoundRobinPage';
 import PointsTablePage from './pages/PointsTablePage';
+import DoubleEliminationFinalFixtures from './pages/DoubleEliminationFinalFixtures';
 
 function App() {
   return (
@@ -51,6 +52,7 @@ function App() {
           <Route path="/double-elimination" element={<DoubleEliminationPage />} />
           <Route path="/round-robin" element={<RoundRobinPage />} />
           <Route path="/points-table" element={<PointsTablePage />} />
+          <Route path="/double-elimination-final-fixtures" element={<DoubleEliminationFinalFixtures />} />
         </Routes>
       </Router>
     </ProfileProvider>

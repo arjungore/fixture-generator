@@ -183,8 +183,16 @@ const GroupStageConfig = () => {
               {/* Qualifiers per Group */}
               <div className="mb-8">
                 <label className="block text-sm font-semibold mb-2 text-gray-300">
-                  QUALIFIERS PER GROUP
+                  TEAMS QUALIFYING FROM EACH GROUP
                 </label>
+                <div className="bg-blue-900/20 border border-blue-500/30 rounded-lg p-4 mb-3">
+                  <p className="text-blue-300 text-sm mb-2">
+                    🏆 These teams will advance to the knockout stage
+                  </p>
+                  <p className="text-gray-400 text-xs">
+                    Top {config.qualifiersPerGroup} team(s) from each group will qualify for single elimination
+                  </p>
+                </div>
                 <input
                   type="number"
                   value={config.qualifiersPerGroup}
@@ -196,6 +204,9 @@ const GroupStageConfig = () => {
                 {errors.qualifiersPerGroup && (
                   <p className="text-red-400 text-sm mt-1">{errors.qualifiersPerGroup}</p>
                 )}
+                <div className="mt-2 text-sm text-gray-400">
+                  Total qualifying teams: {config.qualifiersPerGroup * config.numberOfGroups}
+                </div>
               </div>
 
               {/* Points Configuration Section */}
