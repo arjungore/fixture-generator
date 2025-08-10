@@ -122,6 +122,24 @@ export const tournamentAPI = {
     }
     
     return response.json();
+  },
+
+  // Upload tournament image
+  uploadImage: async (imageFile) => {
+    const formData = new FormData();
+    formData.append('image', imageFile);
+
+    const response = await fetch(`${API_BASE_URL}/tournaments/upload-image`, {
+      method: 'POST',
+      body: formData, // Don't set Content-Type header, let browser set it with boundary
+    });
+
+    if (!response.ok) {
+      const error = await response.json();
+      throw new Error(error.error || 'Failed to upload image');
+    }
+
+    return response.json();
   }
 };
 

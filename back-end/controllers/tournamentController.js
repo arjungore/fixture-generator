@@ -1,4 +1,6 @@
 const { Tournament } = require('../models/TournamentModels');
+const fs = require('fs');
+const path = require('path');
 
 // Get all tournaments
 const getAllTournaments = async (req, res) => {
@@ -177,6 +179,222 @@ const deleteTournament = async (req, res) => {
   }
 };
 
+// Upload tournament image
+const uploadTournamentImage = async (req, res) => {
+  try {
+    if (!req.file) {
+      return res.status(400).json({ error: 'No image file provided' });
+    }
+
+    // Read the file and convert to base64
+    const imagePath = req.file.path;
+    const imageBuffer = fs.readFileSync(imagePath);
+    const base64Image = `data:${req.file.mimetype};base64,${imageBuffer.toString('base64')}`;
+
+    // Clean up the uploaded file
+    fs.unlinkSync(imagePath);
+
+    res.json({
+      success: true,
+      imageData: base64Image
+    });
+  } catch (err) {
+    // Clean up file if there was an error
+    if (req.file && req.file.path) {
+      try {
+        fs.unlinkSync(req.file.path);
+      } catch (cleanupErr) {
+        console.error('Error cleaning up file:', cleanupErr);
+      }
+    }
+    res.status(500).json({ error: err.message });
+  }
+};
+
+// Save groups configuration only (no matches)
+const saveGroupsOnly = async (req, res) => {
+  try {
+    const { tournamentId } = req.params;
+    const { groups } = req.body;
+
+    const tournament = await Tournament.findById(tournamentId);
+    if (!tournament) {
+      return res.status(404).json({ error: 'Tournament not found' });
+    }
+
+    tournament.groupStage = { groups };
+    await tournament.save();
+
+    res.json({ success: true, groups });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+};
+
+// Create group stage configuration
+const createGroupStage = async (req, res) => {
+  try {
+    const { tournamentId } = req.params;
+    const { groups, matches } = req.body;
+
+    const tournament = await Tournament.findById(tournamentId);
+    if (!tournament) {
+      return res.status(404).json({ error: 'Tournament not found' });
+    }
+
+    tournament.groupStage = { groups, matches };
+    await tournament.save();
+
+    res.json({ success: true, groups, matches });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+};
+
+// Get group stage data
+const getGroupStageData = async (req, res) => {
+  try {
+    const { tournamentId } = req.params;
+
+    const tournament = await Tournament.findById(tournamentId);
+    if (!tournament) {
+      return res.status(404).json({ error: 'Tournament not found' });
+    }
+
+    res.json(tournament.groupStage || {});
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+};
+
+// Update match result
+const updateMatchResult = async (req, res) => {
+  try {
+    const { tournamentId, matchId } = req.params;
+    const { result } = req.body;
+
+    const tournament = await Tournament.findById(tournamentId);
+    if (!tournament) {
+      return res.status(404).json({ error: 'Tournament not found' });
+    }
+
+    if (tournament.groupStage && tournament.groupStage.matches) {
+      const matchIndex = tournament.groupStage.matches.findIndex(match => match.id === matchId);
+      if (matchIndex !== -1) {
+        tournament.groupStage.matches[matchIndex] = { ...tournament.groupStage.matches[matchIndex], ...result };
+        await tournament.save();
+        res.json({ success: true, match: tournament.groupStage.matches[matchIndex] });
+      } else {
+        res.status(404).json({ error: 'Match not found' });
+      }
+    } else {
+      res.status(404).json({ error: 'Group stage not found' });
+    }
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+};
+
+// Save knockout qualifiers
+const saveKnockoutQualifiers = async (req, res) => {
+  try {
+    const { tournamentId } = req.params;
+    const { qualifiers } = req.body;
+
+    const tournament = await Tournament.findById(tournamentId);
+    if (!tournament) {
+      return res.status(404).json({ error: 'Tournament not found' });
+    }
+
+    tournament.knockoutQualifiers = qualifiers;
+    await tournament.save();
+
+    res.json({ success: true, qualifiers });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+};
+
+// Get knockout qualifiers
+const getKnockoutQualifiers = async (req, res) => {
+  try {
+    const { tournamentId } = req.params;
+
+    const tournament = await Tournament.findById(tournamentId);
+    if (!tournament) {
+      return res.status(404).json({ error: 'Tournament not found' });
+    }
+
+    res.json(tournament.knockoutQualifiers || []);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+};
+
+// Create round robin tournament
+const createRoundRobin = async (req, res) => {
+  try {
+    const { tournamentId } = req.params;
+    const { matches } = req.body;
+
+    const tournament = await Tournament.findById(tournamentId);
+    if (!tournament) {
+      return res.status(404).json({ error: 'Tournament not found' });
+    }
+
+    tournament.roundRobin = { matches };
+    await tournament.save();
+
+    res.json({ success: true, matches });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+};
+
+// Get round robin data
+const getRoundRobin = async (req, res) => {
+  try {
+    const { tournamentId } = req.params;
+
+    const tournament = await Tournament.findById(tournamentId);
+    if (!tournament) {
+      return res.status(404).json({ error: 'Tournament not found' });
+    }
+
+    res.json(tournament.roundRobin || {});
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+};
+
+// Update round robin match result
+const updateRoundRobinMatch = async (req, res) => {
+  try {
+    const { tournamentId, matchId } = req.params;
+    const { result } = req.body;
+
+    const tournament = await Tournament.findById(tournamentId);
+    if (!tournament) {
+      return res.status(404).json({ error: 'Tournament not found' });
+    }
+
+    if (tournament.roundRobin && tournament.roundRobin.matches) {
+      const matchIndex = tournament.roundRobin.matches.findIndex(match => match.id === matchId);
+      if (matchIndex !== -1) {
+        tournament.roundRobin.matches[matchIndex] = { ...tournament.roundRobin.matches[matchIndex], ...result };
+        await tournament.save();
+        res.json({ success: true, match: tournament.roundRobin.matches[matchIndex] });
+      } else {
+        res.status(404).json({ error: 'Match not found' });
+      }
+    } else {
+      res.status(404).json({ error: 'Round robin not found' });
+    }
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+};
+
 module.exports = {
   getAllTournaments,
   createTournament,
@@ -185,5 +403,15 @@ module.exports = {
   deleteTournament,
   uploadPlayers,
   updateSeeding,
-  getTournamentPlayers
+  getTournamentPlayers,
+  uploadTournamentImage,
+  saveGroupsOnly,
+  createGroupStage,
+  getGroupStageData,
+  updateMatchResult,
+  saveKnockoutQualifiers,
+  getKnockoutQualifiers,
+  createRoundRobin,
+  getRoundRobin,
+  updateRoundRobinMatch
 }; 

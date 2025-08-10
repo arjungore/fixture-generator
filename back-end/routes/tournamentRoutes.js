@@ -11,6 +11,16 @@ const {
   uploadPlayers,
   updateSeeding,
   getTournamentPlayers,
+  uploadTournamentImage,
+  saveGroupsOnly,
+  createGroupStage,
+  getGroupStageData,
+  updateMatchResult,
+  saveKnockoutQualifiers,
+  getKnockoutQualifiers,
+  createRoundRobin,
+  getRoundRobin,
+  updateRoundRobinMatch
 } = require('../controllers/tournamentController');
 
 // Configure multer for file upload

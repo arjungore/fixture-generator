@@ -137,7 +137,7 @@ const CreateTour = () => {
     setUploading(true);
     try {
       const response = await tournamentAPI.uploadImage(file);
-      setImageUrl(response.imageUrl); // Store the base64 data URL directly
+      setImageUrl(response.imageData); // Store the base64 data URL directly
     } catch (error) {
       console.error('Failed to upload image:', error);
       alert('Failed to upload image. Please try again.');
