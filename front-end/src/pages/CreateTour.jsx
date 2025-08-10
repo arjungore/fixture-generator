@@ -4,6 +4,7 @@ import { useNavigate, useLocation } from 'react-router-dom';
 import Navbar from '../components/Navbar';
 import Footer from '../components/Footer';
 import BackArrow from '../components/BackArrow';
+import { tournamentAPI } from '../utils/api';
 
 // AnimatedButton component
 function AnimatedButton({ color, children, onClick, disabled }) {
@@ -88,6 +89,8 @@ const CreateTour = () => {
   const [tournamentName, setTournamentName] = useState(""); // add state for tournament name
   const [imagePreview, setImagePreview] = useState(null);
   const [imageFile, setImageFile] = useState(null);
+  const [imageUrl, setImageUrl] = useState(null); // Store the uploaded image URL
+  const [uploading, setUploading] = useState(false);
   const fileInputRef = useRef();
   const dropdownRef = useRef(null);
   const navigate = useNavigate();
@@ -128,6 +131,24 @@ const CreateTour = () => {
     );
   };
 
+  const handleImageUpload = async (file) => {
+    if (!file) return;
+    
+    setUploading(true);
+    try {
+      const response = await tournamentAPI.uploadImage(file);
+      setImageUrl(response.imageUrl); // Store the base64 data URL directly
+    } catch (error) {
+      console.error('Failed to upload image:', error);
+      alert('Failed to upload image. Please try again.');
+      // Reset image state on error
+      setImageFile(null);
+      setImagePreview(null);
+    } finally {
+      setUploading(false);
+    }
+  };
+
   const handleCreateTournament = () => {
     if (!tournamentName.trim()) {
       alert('Please enter a tournament name');
@@ -137,8 +158,14 @@ const CreateTour = () => {
       alert('Please select at least one sport');
       return;
     }
-    // Navigate to fixture type page with selected sports
-    navigate('/fixture-type', { state: { selectedSports, tournamentName } });
+    // Navigate to fixture type page with selected sports and image URL
+    navigate('/fixture-type', { 
+      state: { 
+        selectedSports, 
+        tournamentName,
+        image: imageUrl 
+      } 
+    });
   };
 
   return (
@@ -182,33 +209,36 @@ const CreateTour = () => {
               <div className="mb-6">
                 <label className="block text-lg font-semibold mb-2">Add Tournament Image <span className="text-gray-400 text-sm">(optional, JPG/PNG)</span></label>
                 <div
-                  className={`flex flex-col items-center justify-center border-2 border-dashed rounded-xl transition-colors duration-200 ${imagePreview ? 'border-green-400 bg-green-900/10' : 'border-gray-500 bg-gray-800/40'} hover:border-green-400 cursor-pointer py-8 px-4 relative`}
-                  onClick={() => fileInputRef.current && fileInputRef.current.click()}
-                  onKeyDown={e => { if (e.key === 'Enter') fileInputRef.current && fileInputRef.current.click(); }}
-                  tabIndex={0}
+                  className={`flex flex-col items-center justify-center border-2 border-dashed rounded-xl transition-colors duration-200 ${imagePreview ? 'border-green-400 bg-green-900/10' : 'border-gray-500 bg-gray-800/40'} ${uploading ? 'cursor-wait opacity-75' : 'hover:border-green-400 cursor-pointer'} py-8 px-4 relative`}
+                  onClick={uploading ? undefined : () => fileInputRef.current && fileInputRef.current.click()}
+                  onKeyDown={uploading ? undefined : e => { if (e.key === 'Enter') fileInputRef.current && fileInputRef.current.click(); }}
+                  tabIndex={uploading ? -1 : 0}
                   role="button"
                   style={{ outline: 'none' }}
                 >
                   {!imagePreview ? (
                     <>
                       <svg xmlns="http://www.w3.org/2000/svg" className="h-10 w-10 text-green-400 mb-2" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 16V4a1 1 0 011-1h8a1 1 0 011 1v12m-4 4h-4a1 1 0 01-1-1v-4h6v4a1 1 0 01-1 1z" /></svg>
-                      <span className="text-gray-300">Click to upload image</span>
+                      <span className="text-gray-300">{uploading ? 'Uploading...' : 'Click to upload image'}</span>
                       <input
                         ref={fileInputRef}
                         id="tournamentImage"
                         type="file"
                         accept="image/*"
                         className="hidden"
-                        onChange={e => {
+                        onChange={async (e) => {
                           const file = e.target.files[0];
                           if (file) {
                             setImageFile(file);
                             const reader = new FileReader();
                             reader.onloadend = () => setImagePreview(reader.result);
                             reader.readAsDataURL(file);
+                            // Upload image to backend
+                            await handleImageUpload(file);
                           } else {
                             setImageFile(null);
                             setImagePreview(null);
+                            setImageUrl(null);
                           }
                         }}
                       />
@@ -219,7 +249,12 @@ const CreateTour = () => {
                       <button
                         type="button"
                         className="mt-2 px-4 py-2 bg-red-500 hover:bg-red-600 text-white rounded-lg text-sm font-semibold shadow"
-                        onClick={e => { e.stopPropagation(); setImageFile(null); setImagePreview(null); }}
+                        onClick={e => { 
+                          e.stopPropagation(); 
+                          setImageFile(null); 
+                          setImagePreview(null); 
+                          setImageUrl(null);
+                        }}
                       >Remove Image</button>
                     </div>
                   )}

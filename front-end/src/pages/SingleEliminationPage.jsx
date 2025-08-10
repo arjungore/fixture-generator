@@ -956,4 +956,4 @@ const SingleEliminationPage = () => {
   );
 };
 
-export default SingleEliminationPage;
+export default SingleEliminationPage; 

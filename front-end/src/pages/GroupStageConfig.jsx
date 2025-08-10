@@ -156,8 +156,10 @@ const GroupStageConfig = () => {
                 <input
                   type="number"
                   value={config.playersPerGroup}
-                  disabled
-                  className="w-full bg-gray-900/30 rounded-lg px-4 py-3 cursor-not-allowed border border-gray-700/50 text-gray-400"
+                  onChange={(e) => setConfig({ ...config, playersPerGroup: parseInt(e.target.value) || 2 })}
+                  className="w-full bg-gray-900/50 rounded-lg px-4 py-3 focus:outline-none focus:ring-2 focus:ring-[#95C11F] border border-gray-700/50 text-white"
+                  min="2"
+                  max={Math.floor(players.length / config.numberOfGroups)}
                 />
                 {errors.playersPerGroup && (
                   <p className="text-red-400 text-sm mt-1">{errors.playersPerGroup}</p>

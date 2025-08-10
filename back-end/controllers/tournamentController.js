@@ -177,6 +177,29 @@ const deleteTournament = async (req, res) => {
   }
 };
 
+// Upload tournament image
+const uploadTournamentImage = async (req, res) => {
+  try {
+    if (!req.file) {
+      return res.status(400).json({ error: 'No image file provided' });
+    }
+    // Convert image to base64
+    const fs = require('fs');
+    const imageBuffer = fs.readFileSync(req.file.path);
+    const base64Image = `data:${req.file.mimetype};base64,${imageBuffer.toString('base64')}`;
+    // Clean up the temporary file
+    fs.unlinkSync(req.file.path);
+    res.json({ 
+      message: 'Image uploaded successfully',
+      imageUrl: base64Image,
+      filename: req.file.filename
+    });
+  } catch (err) {
+    console.error('Upload error:', err);
+    res.status(500).json({ error: err.message });
+  }
+};
+
 module.exports = {
   getAllTournaments,
   createTournament,
@@ -185,5 +208,6 @@ module.exports = {
   deleteTournament,
   uploadPlayers,
   updateSeeding,
-  getTournamentPlayers
+  getTournamentPlayers,
+  uploadTournamentImage
 }; 
