@@ -5,6 +5,34 @@
     <link rel="icon" href="/Zemo-Logomark-Colour.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>FIXTURE GENERATOR</title>
+    <script>
+      // Suppress React DevTools download message without interfering with Fast Refresh
+      if (typeof window !== 'undefined') {
+        // Override console.info to filter out React DevTools messages
+        const originalConsoleInfo = console.info;
+        console.info = function(...args) {
+          const message = args.join(' ');
+          if (message.includes('Download the React DevTools') || 
+              message.includes('react-devtools')) {
+            return; // Don't log React DevTools messages
+          }
+          originalConsoleInfo.apply(console, args);
+        };
+        
+        // Also filter out development debug messages in production-like environment
+        const originalConsoleLog = console.log;
+        console.log = function(...args) {
+          const message = args.join(' ');
+          // Filter out common debug patterns (you can customize these)
+          if (message.includes('=== ') || 
+              message.includes('DEBUG:') ||
+              message.includes(' - ') && (message.includes('Page') || message.includes('Component'))) {
+            return; // Don't log debug messages
+          }
+          originalConsoleLog.apply(console, args);
+        };
+      }
+    </script>
   </head>
   <body>
     <div id="root"></div>

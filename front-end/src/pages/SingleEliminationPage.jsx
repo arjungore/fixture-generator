@@ -249,15 +249,6 @@ const SingleEliminationPage = () => {
     isFromKnockout = false,
   } = location.state || {};
 
-  // Debug log to check if isFromKnockout is being passed correctly
-  console.log('SingleEliminationPage - isFromKnockout:', isFromKnockout);
-  console.log('SingleEliminationPage - location.state:', location.state);
-  console.log('SingleEliminationPage - tournamentId:', tournamentId);
-  console.log('SingleEliminationPage - players passed:', players);
-
-  // Add alert to see component state immediately
-  console.log('Component rendered - about to set up useEffect');
-
   // Function to shuffle array (Fisher-Yates shuffle)
   const shuffleArray = (array) => {
     const newArray = [...array];
@@ -376,8 +367,6 @@ const SingleEliminationPage = () => {
         // Only ONE BYE per match - no match can have two BYEs
         const totalMatches = firstRound.length;
         
-        console.log(`=== BYE PLACEMENT ===`);
-        console.log(`Total matches: ${totalMatches}, BYEs to place: ${numByes}`);
         
         if (numByes > 0) {
           const byeMatches = [];
@@ -421,10 +410,7 @@ const SingleEliminationPage = () => {
             }
           }
           
-          console.log(`Upper half: matches 1-${lowerHalfStart}, Lower half: matches ${lowerHalfStart + 1}-${totalMatches}`);
           const uniqueByeMatches = byeMatches.slice(0, Math.min(numByes, totalMatches));
-          
-          console.log(`Matches that will get BYEs:`, uniqueByeMatches.map(m => m + 1));
           
           // Place BYEs in matches - one BYE per match
           // BYE goes in the second position (index 1) of each match
@@ -433,11 +419,9 @@ const SingleEliminationPage = () => {
             if (byesPlaced < numByes && matchIdx < totalMatches) {
               firstRound[matchIdx].participants[1] = { name: 'BYE', isBye: true };
               byesPlaced++;
-              console.log(`Match ${matchIdx + 1} gets a BYE (position 2)`);
             }
           }
           
-          console.log(`Total BYEs placed: ${byesPlaced}, Expected: ${numByes}`);
         }
         
         // --- Regular Players Placement (Second Priority) ---
@@ -495,7 +479,6 @@ const SingleEliminationPage = () => {
               }
               
               if (!foundAlternative) {
-                console.log(`Could not find position for seed ${s + 1} (${seededPlayers[s].name})`);
                 continue;
               }
             }
@@ -507,7 +490,6 @@ const SingleEliminationPage = () => {
             isBye: false, 
             seed: seededPlayers[s].seed 
           };
-          console.log(`Placed seed ${seededPlayers[s].seed} (${seededPlayers[s].name}) in match ${matchIdx + 1}, position ${playerIdx + 1}`);
         }
         
         // Place non-seeded players in remaining empty slots (not BYEs, not occupied)
@@ -521,7 +503,6 @@ const SingleEliminationPage = () => {
                 isBye: false, 
                 seed: nonSeededPlayers[nonSeededIndex].seed 
               };
-              console.log(`Placed non-seeded player ${nonSeededPlayers[nonSeededIndex].name} in match ${i + 1}, position ${j + 1}`);
               nonSeededIndex++;
             }
           }
@@ -536,7 +517,6 @@ const SingleEliminationPage = () => {
             if (p.isBye) byeCountBefore++;
           });
         });
-        console.log(`BYEs before TBD fill: ${byeCountBefore}`);
         
         firstRound.forEach(match => {
           match.participants = match.participants.map(p => {
@@ -555,16 +535,11 @@ const SingleEliminationPage = () => {
             if (p.isBye) byeCountAfter++;
           });
         });
-        console.log(`BYEs after TBD fill: ${byeCountAfter}`);
-        console.log(`Expected BYEs: ${numByes}`);
         
         if (byeCountAfter !== numByes) {
-          console.error(`BYE count mismatch! Expected: ${numByes}, Actual: ${byeCountAfter}`);
-        } else {
-          console.log(`✓ BYE count verification passed: ${byeCountAfter} BYEs correctly placed`);
+        
         }
         
-        console.log('=== BRACKET GENERATION END ===');
       }
       // --- End Bracket Generation ---
 
@@ -630,14 +605,9 @@ const SingleEliminationPage = () => {
   useEffect(() => {
     const loadPlayersFromDatabase = async () => {
       try {
-        console.log('=== LOAD PLAYERS FROM DATABASE START ===');
-        console.log('tournamentId:', tournamentId);
-        console.log('isFromKnockout:', isFromKnockout);
-        console.log('players passed:', players);
         
         // If we have passed players and this is from knockout, use them immediately
         if (isFromKnockout && players && players.length > 0) {
-          console.log('Using passed players directly for knockout:', players);
           setTournamentPlayers(players);
           return;
         }
@@ -646,23 +616,17 @@ const SingleEliminationPage = () => {
           setLoadingPlayers(true);
           
           try {
-            console.log('Loading knockout qualifiers from database...');
             const qualifiersResponse = await tournamentAPI.getKnockoutQualifiers(tournamentId);
-            console.log('Qualifiers API response:', qualifiersResponse);
             
             if (qualifiersResponse && qualifiersResponse.qualifiers && qualifiersResponse.qualifiers.length > 0) {
-              console.log('Found knockout qualifiers:', qualifiersResponse.qualifiers);
               setTournamentPlayers(qualifiersResponse.qualifiers);
               setLoadingPlayers(false);
-              console.log('=== KNOCKOUT QUALIFIERS LOADED SUCCESSFULLY ===');
               return;
             } else {
-              console.log('No knockout qualifiers found in response, using passed players');
               setTournamentPlayers(players || []);
             }
           } catch (apiError) {
             console.error('API Error loading knockout qualifiers:', apiError);
-            console.log('Falling back to passed players');
             setTournamentPlayers(players || []);
           }
           setLoadingPlayers(false);
@@ -672,15 +636,11 @@ const SingleEliminationPage = () => {
         else if (tournamentId && !isFromKnockout) {
           setLoadingPlayers(true);
           try {
-            console.log('Loading regular players from database...');
             const response = await tournamentAPI.getPlayers(tournamentId);
-            console.log('Regular players API response:', response);
             
             if (response && response.players && response.players.length > 0) {
-              console.log('Found regular players:', response.players);
               setTournamentPlayers(response.players);
             } else {
-              console.log('No regular players found, using passed players:', players);
               setTournamentPlayers(players || []);
             }
           } catch (error) {
@@ -689,14 +649,11 @@ const SingleEliminationPage = () => {
           }
           setLoadingPlayers(false);
         } 
-        
         // No tournament ID - use passed players
         else {
-          console.log('No tournament ID, using passed players:', players);
           setTournamentPlayers(players || []);
         }
         
-        console.log('=== LOAD PLAYERS FROM DATABASE END ===');
       } catch (error) {
         console.error('Error in loadPlayersFromDatabase:', error);
         setTournamentPlayers(players || []);
@@ -711,7 +668,6 @@ const SingleEliminationPage = () => {
   useEffect(() => {
     try {
       const playersToUse = (tournamentPlayers && tournamentPlayers.length > 0) ? tournamentPlayers : (players || []);
-      console.log('Players to use for bracket generation:', playersToUse);
       const bracket = generateBracket(playersToUse);
       setMatches(bracket || {});
     } catch (error) {
