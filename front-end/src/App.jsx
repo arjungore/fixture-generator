@@ -6,6 +6,8 @@ import Profile from './pages/Profile';
 import Navbar from './components/Navbar';
 import ScrollToTop from './components/ScrollToTop';
 import { ProfileProvider } from './context/ProfileContext';
+import { AuthProvider } from './context/AuthContext';
+import AuthPage from './pages/AuthPage';
 import MyTournaments from './pages/MyTournaments';
 import MultiSportsPage from './pages/MultiSportsPage';
 import FixtureType from './pages/FixtureType';
@@ -27,13 +29,14 @@ import DoubleEliminationFinalFixtures from './pages/DoubleEliminationFinalFixtur
 
 function App() {
   return (
-    <ProfileProvider>
-      <Router>
-        <ScrollToTop />
-        <Navbar />
-        <Routes>
-          <Route path="/" element={<HomePage />} />
-          <Route path="/create-tournament" element={<CreateTour />} />
+    <AuthProvider>
+      <ProfileProvider>
+        <Router>
+          <ScrollToTop />
+          <Routes>
+            <Route path="/" element={<HomePage />} />
+            <Route path="/auth" element={<AuthPage />} />
+            <Route path="/create-tournament" element={<CreateTour />} />
           <Route path="/fixture-type" element={<FixtureType />} />
           <Route path="/upload-players" element={<UploadPlayers />} />
           <Route path="/seeding" element={<SeedingPage />} />
@@ -56,6 +59,7 @@ function App() {
         </Routes>
       </Router>
     </ProfileProvider>
+    </AuthProvider>
   );
 }
 

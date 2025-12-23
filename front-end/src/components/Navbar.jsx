@@ -1,14 +1,22 @@
 import React from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useProfile } from '../context/ProfileContext';
+import { useAuth } from '../context/AuthContext';
+import { LogOut, User } from 'lucide-react';
 
 const Navbar = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const { profileImage } = useProfile();
+  const { user, isAuthenticated, logout } = useAuth();
 
   const isActive = (path) => {
     return location.pathname === path;
+  };
+
+  const handleLogout = () => {
+    logout();
+    navigate('/');
   };
 
   return (
@@ -59,21 +67,48 @@ const Navbar = () => {
             </button>
           </nav>
           {/* Profile Icon */}
-          <div className="ml-4 cursor-pointer" onClick={() => navigate('/profile')}>
-            <div className="w-10 h-10 rounded-full bg-gray-800 flex items-center justify-center border-2 border-lime-400 overflow-hidden">
-              {profileImage ? (
-                <img
-                  src={profileImage}
-                  alt="Profile"
-                  className="w-full h-full object-cover"
-                />
-              ) : (
-                <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5.121 17.804A13.937 13.937 0 0112 15c2.5 0 4.847.655 6.879 1.804M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
-                </svg>
-              )}
+          {/* Auth Section */}
+          {isAuthenticated ? (
+            <div className="flex items-center space-x-4">
+              {/* User Info */}
+              <div className="hidden md:flex items-center space-x-3">
+                <span className="text-white font-medium">Welcome, {user?.username}</span>
+              </div>
+              
+              {/* Profile Button */}
+              <div className="cursor-pointer" onClick={() => navigate('/profile')}>
+                <div className="w-10 h-10 rounded-full bg-gray-800 flex items-center justify-center border-2 border-lime-400 overflow-hidden">
+                  {user?.profileImage || profileImage ? (
+                    <img
+                      src={user?.profileImage || profileImage}
+                      alt="Profile"
+                      className="w-full h-full object-cover"
+                    />
+                  ) : (
+                    <User className="h-6 w-6 text-white" />
+                  )}
+                </div>
+              </div>
+              
+              {/* Logout Button */}
+              <button
+                onClick={handleLogout}
+                className="flex items-center space-x-2 px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg transition-colors duration-200"
+              >
+                <LogOut size={18} />
+                <span className="hidden sm:block">Logout</span>
+              </button>
             </div>
-          </div>
+          ) : (
+            <div className="flex items-center space-x-4">
+              <button
+                onClick={() => navigate('/auth')}
+                className="px-6 py-2 bg-gradient-to-r from-[#95C11F] to-[#7ED321] text-black font-semibold rounded-lg hover:from-[#7ED321] hover:to-[#95C11F] transition-all duration-300 transform hover:scale-105"
+              >
+                Sign In
+              </button>
+            </div>
+          )}
         </div>
       </div>
     </header>
